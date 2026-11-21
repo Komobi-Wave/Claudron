@@ -1,0 +1,12 @@
+{
+  "name": "claudron",
+  "owner": { "name": "Komobi-Wave" },
+  "metadata": { "description": "Claudron: a cozy cauldron panel for the Claude desktop app" },
+  "plugins": [
+    {
+      "name": "claudron",
+      "source": "./plugin",
+      "description": "A cozy bubbling cauldron in a side panel that stirs while Claude works and changes color as it goes"
+    }
+  ]
+}

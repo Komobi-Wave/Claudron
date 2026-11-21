@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claudron</title>
+<style>
+  /* ---------- Colors (light mode is the default) ---------- */
+  :root {
+    --bg: #faf7f2;
+    --text: #3a3330;
+    --muted: #8a7f78;
+    --pot-line: #1c1a20;   /* outline around the pot */
+    --magic: #8b6cf0;      /* sparkles + orbit ring */
+    --glyph: #c4622f;      /* floating code symbols */
+    --card: #ffffff;
+    --card-line: #ebe4dc;
+    /* the witch's study background (daytime) */
+    --wall: #efe4d3; --stone: #e2d3bd; --floor: #c99f73; --floor-line: #b08659;
+    --wood: #9b6b43; --wood-dark: #7a5032; --frame: #8a5d3b;
+    --sky-top: #9fd0ff; --sky-bottom: #fde7c4;
+    /* the cat: black by day */
+    --cat-fur: #25232c; --cat-shade: #131117; --cat-light: #4a4656; --cat-stripe: #2f2c37;
+    --cat-muzzle: #34313d; --cat-paw: #3a3744; --cat-line: #0d0c10; --cat-eye: #d4f05a;
+    --cat-detail: #a49eb0; --cat-whisker: #c9c4d2; --cat-nose: #9a6a7e; --cat-ear: #6b4a5a;
+  }
+  /* Dark mode: follows your computer's setting... */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1820; --text: #eee7e1; --muted: #9d948d;
+      --pot-line: #6e6680; --magic: #b9a6ff; --glyph: #ffb27a;
+      --card: #23202b; --card-line: #34303e;
+      --wall: #26222f; --stone: #2f2a3a; --floor: #3b2f2b; --floor-line: #2b2220;
+      --wood: #5c3f2c; --wood-dark: #43301f; --frame: #4d3626;
+      --sky-top: #141a3a; --sky-bottom: #3b3a6e;
+      /* the cat: ginger by night */
+      --cat-fur: #e2884a; --cat-shade: #b25e2a; --cat-light: #f7c08a; --cat-stripe: #c0602a;
+      --cat-muzzle: #fbe3c6; --cat-paw: #fbe3c6; --cat-line: #7a3e1c; --cat-eye: #8fd16a;
+      --cat-detail: #6b3415; --cat-whisker: #fff4e2; --cat-nose: #e88aa8; --cat-ear: #f2a4a0;
+    }
+    :root:not([data-theme="light"]) .sun { display: none; }
+    :root:not([data-theme="light"]) .moon { display: inline; }
+  }
+  /* ...or the toggle button can force it */
+  :root[data-theme="dark"] {
+    --bg: #1a1820; --text: #eee7e1; --muted: #9d948d;
+    --pot-line: #6e6680; --magic: #b9a6ff; --glyph: #ffb27a;
+    --card: #23202b; --card-line: #34303e;
+    --wall: #26222f; --stone: #2f2a3a; --floor: #3b2f2b; --floor-line: #2b2220;
+    --wood: #5c3f2c; --wood-dark: #43301f; --frame: #4d3626;
+    --sky-top: #141a3a; --sky-bottom: #3b3a6e;
+    /* the cat: ginger by night */
+    --cat-fur: #e2884a; --cat-shade: #b25e2a; --cat-light: #f7c08a; --cat-stripe: #c0602a;
+    --cat-muzzle: #fbe3c6; --cat-paw: #fbe3c6; --cat-line: #7a3e1c; --cat-eye: #8fd16a;
+    --cat-detail: #6b3415; --cat-whisker: #fff4e2; --cat-nose: #e88aa8; --cat-ear: #f2a4a0;
+  }
+  :root[data-theme="dark"] .sun { display: none; }
+  :root[data-theme="dark"] .moon { display: inline; }
+
+  /* the cat is shelved (too small to enjoy in the panel); its detailed drawing is kept for later */
+  .cat { display: none; }
+
+  /* ---------- Page layout ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 40px; padding: 24px 16px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    transition: background .3s, color .3s;
+  }
+  .hero { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .hero svg { width: min(240px, 70vw); height: auto; }
+  .label { font-size: 15px; color: var(--muted); letter-spacing: .02em; }
+  .dots span { animation: dot 1.4s infinite; opacity: 0; }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%, 20% { opacity: 0; } 40%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+  .sizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+  .chip {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--card-line);
+    border-radius: 14px; padding: 8px 16px 8px 8px; font-size: 14px; color: var(--muted);
+  }
+  .chip .mini svg { display: block; }
+  .chip small { opacity: .6; margin-left: 4px; }
+
+  #theme, #mode, #brew, #reward, #pop, #scene {
+    position: fixed; top: 14px; right: 14px;
+    background: var(--card); color: var(--text); border: 1px solid var(--card-line);
+    border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  #mode { right: auto; left: 14px; }
+  #brew { right: auto; left: 14px; top: 52px; }
+  #reward { right: auto; left: 14px; top: 90px; }
+  #pop { right: auto; left: 14px; top: 128px; }
+  #scene { top: 52px; }
+
+  /* ---------- Animations ---------- */
+  /* Every moving part has a class; the @keyframes below say how it moves. */
+
+  /* ---- Brew colors: the mod adds one of these classes to the svg ---- */
+  svg {            /* orange: working (the default) */
+    --b-top: #f7a85c; --b-bottom: #dc7442; --b-light: #ffd08f;
+    --b-foam: #ffe0a8; --b-bubble: #f8b46c; --b-glow: #ffb46b;
+  }
+  svg.brew-purple { /* nearly done: purple, glowing brighter */
+    --b-top: #b48cff; --b-bottom: #6a3fd0; --b-light: #e4d4ff;
+    --b-foam: #f3ebff; --b-bubble: #c6a8ff; --b-glow: #b083ff;
+  }
+  svg.brew-green {  /* finished */
+    --b-top: #86de8e; --b-bottom: #2e9e5b; --b-light: #cbf5c6;
+    --b-foam: #e8ffe2; --b-bubble: #a0e8a6; --b-glow: #8ce592;
+  }
+  svg.brew-red {    /* something failed */
+    --b-top: #f2665a; --b-bottom: #b0261e; --b-light: #ffb4a8;
+    --b-foam: #ffd8d0; --b-bubble: #f58a7e; --b-glow: #ff6b5a;
+  }
+  .b-top    { stop-color: var(--b-top); }
+  .b-bottom { stop-color: var(--b-bottom); }
+  .b-glow   { stop-color: var(--b-glow); }
+  .b-foam   { stop-color: var(--b-foam); }
+  /* purple glows stronger and faster; red bubbles a bit more urgently */
+  .brew-purple .glow { animation: glowstrong 1.3s ease-in-out infinite; }
+  @keyframes glowstrong { 0%, 100% { opacity: .75; } 50% { opacity: 1; filter: brightness(1.25); } }
+  .brew-red .bulge { animation-duration: 1.7s; }
+  .brew-red .pop   { animation-duration: 1.6s; }
+
+  /* ---- the witch's study background ---- */
+  .no-scene .scene { display: none; }
+  .moon { display: none; }                 /* light mode shows the sun; dark mode the moon */
+  .bulb { animation: ember 2.4s ease-in-out infinite; }
+  .bulb.b2 { animation-delay: -.8s; } .bulb.b3 { animation-delay: -1.6s; }
+  .star { animation: ember 3s ease-in-out infinite; }
+  .star.s2 { animation-delay: -1s; } .star.s3 { animation-delay: -2s; }
+  .led { animation: ledblink 1.1s steps(1) infinite; }
+  .led.l2 { animation-duration: 1.7s; } .led.l3 { animation-duration: .8s; animation-delay: -.3s; }
+  @keyframes ledblink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .rune { animation: glow 2.6s ease-in-out infinite; }
+  .candle { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .5s ease-in-out infinite alternate; }
+  .datastream { animation: orbit 1.6s linear infinite; }
+  .orbcode { animation: ledblink 1.4s steps(1) infinite; }
+
+  /* soft glow behind the pot */
+  .glow { animation: glow 3s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* flames flicker by stretching and leaning from their base, each at its own pace */
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .55s ease-in-out infinite alternate; }
+  .flame.f2 { animation-duration: .43s; animation-delay: -.2s; }
+  .flame.f3 { animation-duration: .67s; animation-delay: -.4s; }
+  .flame.f4 { animation-duration: .37s; animation-delay: -.1s; }
+  @keyframes flicker {
+    0%   { transform: scale(1, 1)      skewX(0deg); }
+    30%  { transform: scale(.9, 1.15)  skewX(-5deg); }
+    60%  { transform: scale(1.06, .92) skewX(4deg); }
+    100% { transform: scale(.95, 1.08) skewX(-2deg); }
+  }
+  /* ember bed and log cracks glow brighter and dimmer */
+  .embers, .underglow, .firelight { animation: glow 1.8s ease-in-out infinite; }
+  .crack { animation: ember 1.6s ease-in-out infinite; }
+  .crack.c2 { animation-delay: -.8s; }
+  @keyframes ember { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  /* sparks drift up from the fire and fade out */
+  .spark { animation: sparkup 1.7s ease-out infinite; opacity: 0; }
+  .spark.s2 { animation-delay: .6s; } .spark.s3 { animation-delay: 1.1s; }
+  @keyframes sparkup {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    15%  { opacity: 1; }
+    100% { transform: translate(3px, -14px); opacity: 0; }
+  }
+
+  /* the swirl inside the liquid spins round and round */
+  .swirl { animation: spin 2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* the ladle: side-to-side + up-and-down, offset by a quarter turn = a circle */
+  .ladle-x { animation: lx 1s ease-in-out infinite alternate; transform-origin: 60px 56px; }
+  .ladle-y { animation: ly 1s ease-in-out infinite alternate; animation-delay: -.5s; }
+  @keyframes lx { from { transform: translateX(-13px) rotate(-7deg); } to { transform: translateX(13px) rotate(7deg); } }
+  /* up/down runs "back then front" so the circle goes clockwise, same as the swirl */
+  @keyframes ly { from { transform: translateY(2.6px); } to { transform: translateY(-2.6px); } }
+
+  /* sparkles twinkle */
+  .tw { transform-box: fill-box; transform-origin: center; animation: twinkle 1.6s ease-in-out infinite; }
+  .tw.d1 { animation-delay: -.5s; } .tw.d2 { animation-delay: -1s; } .tw.d3 { animation-delay: -1.3s; }
+  @keyframes twinkle {
+    0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+    50%      { transform: scale(1) rotate(45deg); opacity: 1; }
+  }
+  .aura { transform-box: fill-box; transform-origin: center; animation: aura 2s ease-in-out infinite; }
+  @keyframes aura { 0%, 100% { transform: scale(.7); opacity: .15; } 50% { transform: scale(1.15); opacity: .4; } }
+
+  /* dotted orbit ring slides around the pot */
+  .orbit { animation: orbit 3s linear infinite; }
+  @keyframes orbit { to { stroke-dashoffset: -30; } }
+
+  /* bubbles popping on the surface */
+  .pop { transform-box: fill-box; transform-origin: center; animation: pop 2.4s ease-out infinite; opacity: 0; }
+  .pop.d1 { animation-delay: .8s; } .pop.d2 { animation-delay: 1.6s; }
+  .pop.d3 { animation-delay: .4s; } .pop.d4 { animation-delay: 1.2s; } .pop.d5 { animation-delay: 2s; }
+  /* round bubbles swell, wobble, then burst */
+  .bulge { transform-box: fill-box; transform-origin: 50% 100%; animation: bulge 2.8s ease-in-out infinite; opacity: 0; }
+  .bulge.b2 { animation-delay: 1s; } .bulge.b3 { animation-delay: 1.9s; }
+  @keyframes bulge {
+    0%   { transform: scale(0); opacity: 0; }
+    10%  { opacity: 1; }
+    40%  { transform: scale(1); opacity: 1; }
+    50%  { transform: scale(1.12, .92); opacity: 1; }
+    56%  { transform: scale(1.5); opacity: 0; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  /* the surface bubbles slowly drift with the current */
+  .drift { animation: drift 5s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+  @keyframes pop {
+    0%   { transform: scale(0); opacity: 0; }
+    30%  { transform: scale(1); opacity: 1; }
+    45%  { transform: scale(1.5); opacity: 0; }
+    100% { opacity: 0; }
+  }
+
+  /* bubbles + code symbols rising out of the pot */
+  .rise { transform-box: fill-box; transform-origin: center; animation: rise 3.2s ease-out infinite; opacity: 0; }
+  .rise.d1 { animation-delay: .6s; }  .rise.d2 { animation-delay: 1.3s; }
+  .rise.d3 { animation-delay: 1.9s; } .rise.d4 { animation-delay: 2.5s; }
+  @keyframes rise {
+    0%   { transform: translateY(0) scale(.4); opacity: 0; }
+    15%  { opacity: 1; }
+    70%  { opacity: .9; }
+    100% { transform: translateY(-34px) scale(1); opacity: 0; }
+  }
+  .glyph { font: 700 6px ui-monospace, Menlo, monospace; fill: var(--glyph); }
+
+  /* ---- The Claude critter: a 30-second routine in three acts ----
+     act 1 (0-19%):   pops up, leans in to look, zaps the ladle with its wand, ducks down
+     act 2 (35-53%):  pops up holding a mushroom, tosses it in (splash!), happy hops, ducks
+     act 3 (66-91%):  hops along the back of the rim, peers into the brew, hops back, ducks */
+  .claude { animation: peek 30s ease-in-out infinite; transform-origin: 0px 49px; }
+  @keyframes peek {
+    0%, 2%     { transform: translate(0, 42px) rotate(0deg); }
+    4.6%       { transform: translate(0, -3px) rotate(0deg); }
+    5.6%       { transform: translate(0, 0) rotate(0deg); }
+    8.6%, 12%  { transform: translate(0, 0) rotate(-8deg); }
+    14%        { transform: translate(0, 0) rotate(3deg); }
+    16%        { transform: translate(0, 0) rotate(0deg); }
+    19%, 35%   { transform: translate(0, 42px) rotate(0deg); }
+    37.6%      { transform: translate(0, -3px) rotate(0deg); }
+    38.6%      { transform: translate(0, 0) rotate(0deg); }
+    41%        { transform: translate(0, 0) rotate(8deg); }     /* wind up... */
+    42.5%      { transform: translate(0, 0) rotate(-12deg); }   /* ...toss! */
+    44%        { transform: translate(0, 0) rotate(0deg); }
+    45.5%      { transform: translate(0, -3px) rotate(0deg); }  /* happy hops */
+    46.5%      { transform: translate(0, 0) rotate(0deg); }
+    48%        { transform: translate(0, -3px) rotate(0deg); }
+    49%        { transform: translate(0, 0) rotate(0deg); }
+    53%, 66%   { transform: translate(0, 42px) rotate(0deg); }
+    68.6%      { transform: translate(0, -3px) rotate(0deg); }
+    69.6%      { transform: translate(0, 0) rotate(0deg); }
+    71%        { transform: translate(-2.5px, -2.5px) rotate(0deg); }  /* hop, hop, hop along the rim */
+    72.2%      { transform: translate(-5px, -.7px) rotate(0deg); }
+    73.4%      { transform: translate(-7.5px, -3.2px) rotate(0deg); }
+    74.6%      { transform: translate(-10px, -1.3px) rotate(0deg); }
+    75.8%      { transform: translate(-12.5px, -3.8px) rotate(0deg); }
+    77%        { transform: translate(-15px, -2px) rotate(0deg); }
+    79%, 82%   { transform: translate(-15px, -2px) rotate(-10deg); }  /* peers into the brew */
+    83%        { transform: translate(-15px, -2px) rotate(0deg); }
+    84.2%      { transform: translate(-11px, -3.5px) rotate(0deg); }  /* hops back */
+    85.4%      { transform: translate(-7px, -1px) rotate(0deg); }
+    86.6%      { transform: translate(-3px, -2.5px) rotate(0deg); }
+    87.8%      { transform: translate(0, 0) rotate(0deg); }
+    91%, 100%  { transform: translate(0, 42px) rotate(0deg); }
+  }
+  /* little feet tap while it watches */
+  .leg { animation: tap .5s steps(1) infinite; }
+  .leg.l2, .leg.l4 { animation-delay: -.25s; }
+  @keyframes tap { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+  .eyes { transform-box: fill-box; transform-origin: center; animation: eyeblink 30s infinite; }
+  @keyframes eyeblink {
+    0%, 6.7%, 7.3%, 12.7%, 13.3%, 44.7%, 45.3%, 79.7%, 80.3%, 100% { transform: scaleY(1); }
+    7%, 13%, 45%, 80% { transform: scaleY(.1); }
+  }
+  /* act 1: the wand's spark zips over to the ladle */
+  .zap { animation: zap 30s ease-in infinite; opacity: 0; }
+  @keyframes zap {
+    0%, 9.9%   { transform: translate(0, 0); opacity: 0; }
+    10%        { transform: translate(0, 0); opacity: 1; }
+    12%        { transform: translate(-20px, -9px); opacity: 0; }
+    12.1%, 100% { opacity: 0; }
+  }
+  .wandtip { transform-box: fill-box; transform-origin: center; animation: twinkle 1.2s ease-in-out infinite; }
+  /* act 2: the wand is put away while it holds the mushroom, which then flies into the pot */
+  .wand { animation: wandshow 30s steps(1) infinite; }
+  @keyframes wandshow { 0% { opacity: 1; } 35.5% { opacity: 0; } 49% { opacity: 1; } }
+  .ingr { animation: ingrshow 30s steps(1) infinite; opacity: 0; }
+  @keyframes ingrshow { 0% { opacity: 0; } 35.5% { opacity: 1; } 42.5% { opacity: 0; } }
+  .toss { animation: toss 30s linear infinite; opacity: 0; }
+  @keyframes toss {
+    0%, 42.4%  { transform: translate(0, 0); opacity: 0; }
+    42.5%      { transform: translate(0, 0); opacity: 1; }
+    44%        { transform: translate(-5px, -6px); opacity: 1; }
+    46%        { transform: translate(-11px, 19px); opacity: 1; }
+    46.1%, 100% { transform: translate(-11px, 19px); opacity: 0; }
+  }
+  .splash { transform-box: fill-box; transform-origin: center; animation: splash 30s ease-out infinite; opacity: 0; }
+  @keyframes splash {
+    0%, 46%  { transform: scale(.2); opacity: 0; }
+    46.3%    { transform: scale(.4); opacity: 1; }
+    51%      { transform: scale(2.4); opacity: 0; }
+    100%     { opacity: 0; }
+  }
+  .drop { animation: drop 30s ease-out infinite; opacity: 0; }
+  .drop.d2 { animation-name: drop2; }
+  @keyframes drop  { 0%, 46% { transform: translate(0, 0); opacity: 0; } 46.3% { opacity: 1; } 48.5% { transform: translate(-2px, -6px); opacity: 1; } 50%, 100% { transform: translate(-3px, -2px); opacity: 0; } }
+  @keyframes drop2 { 0%, 46% { transform: translate(0, 0); opacity: 0; } 46.3% { opacity: 1; } 48.5% { transform: translate(2px, -5px); opacity: 1; } 50%, 100% { transform: translate(3px, -1px); opacity: 0; } }
+  /* resting: the critter dozes on the rim with little z's floating up */
+  .zzz { display: none; }
+  .resting .zzz { display: inline; }
+  .zz { animation: zfloat 3.6s ease-out infinite; opacity: 0; }
+  .zz.z2 { animation-delay: 1.2s; } .zz.z3 { animation-delay: 2.4s; }
+  @keyframes zfloat {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    20%  { opacity: .9; }
+    100% { transform: translate(5px, -10px); opacity: 0; }
+  }
+  @keyframes doze { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.6px); } }
+
+  /* ---- The black cat: a 40-second routine ----
+     curled up asleep on the left (0-34%) → stretch + yawn (34-41%) → walk right (41-51%)
+     → sits watching the fire, tail swishing, yawns (51-80%) → stretch (80-86%) → walks back (86-98%) */
+  .cat-move { animation: catmove 40s linear infinite; }
+  @keyframes catmove {
+    0%, 41%   { transform: translateX(22px); }
+    51%, 86%  { transform: translateX(97px); }
+    98%, 100% { transform: translateX(22px); }
+  }
+  .cat-flip { animation: catflip 40s steps(1) infinite; }
+  @keyframes catflip { 0% { transform: scaleX(1); } 51% { transform: scaleX(-1); } 98% { transform: scaleX(1); } }
+  .cat-curl    { animation: p-curl 40s steps(1) infinite; }
+  .cat-stretch { animation: p-stretch 40s steps(1) infinite; }
+  .cat-walk    { animation: p-walk 40s steps(1) infinite; }
+  .cat-sit     { animation: p-sit 40s steps(1) infinite; }
+  @keyframes p-curl    { 0% { opacity: 1; } 34% { opacity: 0; } 98% { opacity: 1; } }
+  @keyframes p-stretch { 0% { opacity: 0; } 34% { opacity: 1; } 41% { opacity: 0; } 80% { opacity: 1; } 86% { opacity: 0; } }
+  @keyframes p-walk    { 0% { opacity: 0; } 41% { opacity: 1; } 51% { opacity: 0; } 86% { opacity: 1; } 98% { opacity: 0; } }
+  @keyframes p-sit     { 0% { opacity: 0; } 51% { opacity: 1; } 80% { opacity: 0; } }
+  /* asleep: slow breathing, an occasional ear twitch */
+  .cat-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.07); } }
+  .cat-ear { transform-box: fill-box; transform-origin: 50% 100%; animation: eartwitch 40s infinite; }
+  @keyframes eartwitch { 0%, 11%, 12.4%, 24%, 25.4%, 100% { transform: rotate(0deg); } 11.6%, 24.6% { transform: rotate(-25deg); } 12%, 25% { transform: rotate(10deg); } }
+  /* walking: legs swing, body bobs, tail sways */
+  .cat-leg { transform-box: fill-box; transform-origin: 50% 0%; animation: catstep .45s ease-in-out infinite alternate; }
+  .cat-leg.lb { animation-delay: -.45s; }
+  @keyframes catstep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  .cat-bob { animation: catbob .225s ease-in-out infinite alternate; }
+  @keyframes catbob { from { transform: translateY(0); } to { transform: translateY(-.5px); } }
+  .cat-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: tailswish 2.2s ease-in-out infinite alternate; }
+  .cat-tail.up { transform-origin: 100% 100%; animation-duration: 1.4s; }
+  @keyframes tailswish { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+  /* sitting: blinks and a big yawn; the stretch has its own yawn */
+  .cat-eyes { transform-box: fill-box; transform-origin: center; animation: catblink 40s infinite; }
+  @keyframes catblink { 0%, 57.7%, 58.3%, 72.7%, 73.3%, 100% { transform: scaleY(1); } 58%, 73% { transform: scaleY(.1); } }
+  .cat-yawn { animation: catyawn 40s steps(1) infinite; opacity: 0; }
+  @keyframes catyawn { 0% { opacity: 0; } 65% { opacity: 1; } 68% { opacity: 0; } }
+  .cat-yawn2 { animation: catyawn2 40s steps(1) infinite; opacity: 0; }
+  @keyframes catyawn2 { 0% { opacity: 0; } 36.5% { opacity: 1; } 39% { opacity: 0; } 82% { opacity: 1; } 84.5% { opacity: 0; } }
+  .firelit { animation: firelit 1.8s ease-in-out infinite; }
+  @keyframes firelit { 0%, 100% { opacity: .3; } 50% { opacity: .75; } }
+  .cat-head { transform-box: fill-box; transform-origin: 50% 100%; animation: cathead 40s ease-in-out infinite; }
+  @keyframes cathead { 0%, 64%, 69%, 100% { transform: rotate(0deg); } 65%, 68% { transform: rotate(-14deg); } }
+
+  /* "Ready" mode (class="resting" on the svg): no stirring or magic, but the brew
+     still turns slowly, the odd bubble pops, and the fire keeps burning */
+  .resting .leg, .resting .eyes { animation-play-state: paused; }
+  /* the ladle rests leaning to the left, out of the reward's way */
+  .resting .ladle-x { animation: none; transform: translateX(-13px) rotate(-7deg); }
+  .resting .ladle-y { animation: none; }
+  .resting .tw, .resting .aura, .resting .rise, .resting .zap, .resting .wandtip, .resting .orbit,
+  .resting .wand, .resting .ingr, .resting .toss, .resting .splash, .resting .drop { animation: none; opacity: 0; }
+  .resting .claude { animation: doze 3.4s ease-in-out infinite; }      /* sits on the rim, dozing */
+  .resting .eyes { animation: none; transform: scaleY(.15); }          /* eyes closed */
+  .resting .swirl { animation-duration: 16s; }
+  .resting .pop   { animation-duration: 5s; }
+  .resting .bulge { animation-duration: 6s; }
+  .resting .bulge.b2, .resting .pop.d1, .resting .pop.d3, .resting .pop.d5 { animation: none; opacity: 0; }
+
+  /* ---- Finish rewards: svg class "show-potion" / "show-spell" / "show-scroll" / "show-heart" / "show-fizzle" ---- */
+  .reward, .reward-burst-wrap { display: none; }
+  .show-potion .reward-potion, .show-spell .reward-spell, .show-scroll .reward-scroll,
+  .show-heart .reward-heart, .show-fizzle .reward-fizzle { display: inline; }
+  .show-potion .reward-burst-wrap, .show-spell .reward-burst-wrap, .show-scroll .reward-burst-wrap,
+  .show-heart .reward-burst-wrap { display: inline; }
+  /* rises out of the brew with a little bounce, then hovers and bobs */
+  .reward-rise { transform-box: fill-box; transform-origin: center; animation: rewardrise 1.4s ease-out both; }
+  @keyframes rewardrise {
+    0%   { transform: translateY(24px) scale(.2); opacity: 0; }
+    15%  { opacity: 1; }
+    60%  { transform: translateY(-3px) scale(1.1); }
+    80%  { transform: translateY(1px) scale(.96); }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .reward-bob { animation: bob 2.6s ease-in-out 1.4s infinite; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50%      { transform: translateY(-2px) rotate(4deg); }
+  }
+  /* sparkle burst: a ring and six sparkles fly outward and fade */
+  .reward-ring { transform-box: fill-box; transform-origin: center; animation: ring 1s ease-out both; }
+  @keyframes ring { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
+  .burst { transform-box: fill-box; transform-origin: center; animation: burst 1.1s ease-out both; }
+  @keyframes burst {
+    0%   { transform: translate(0, 0) scale(.3); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity: 0; }
+  }
+  .bs1 { --dx: -14px; --dy: -10px; } .bs2 { --dx: 14px;  --dy: -12px; } .bs3 { --dx: -6px; --dy: -18px; }
+  .bs4 { --dx: 8px;   --dy: -19px; } .bs5 { --dx: -17px; --dy: -2px; }  .bs6 { --dx: 17px; --dy: -3px; }
+  /* fizzle puffs drift up, grow and fade, then stay gone */
+  .puff { transform-box: fill-box; transform-origin: center; animation: puff 2.2s ease-out both; }
+  .puff.p2 { animation-delay: .25s; } .puff.p3 { animation-delay: .5s; }
+  @keyframes puff {
+    0%   { transform: translateY(0) scale(.3); opacity: 0; }
+    20%  { opacity: .8; }
+    100% { transform: translateY(-26px) scale(2.2); opacity: 0; }
+  }
+
+  /* hover over a reward: it wiggles and brightens ("pop me!") */
+  .reward-rise:hover .reward-bob { animation: wiggle .45s ease-in-out infinite; filter: brightness(1.15); }
+  @keyframes wiggle { 0%, 100% { transform: rotate(-9deg) scale(1.05); } 50% { transform: rotate(9deg) scale(1.05); } }
+  /* popped: the reward swells, then bursts into a ring of sparkles */
+  .pop-burst { display: none; }
+  .popped .pop-burst { display: inline; }
+  .popped .reward-burst-wrap { display: none; }
+  .popped .reward-rise { animation: rewardpop .35s ease-in both; }
+  @keyframes rewardpop {
+    0%   { transform: scale(1); opacity: 1; }
+    55%  { transform: scale(1.4); opacity: 1; }
+    100% { transform: scale(.2); opacity: 0; }
+  }
+  .pop-ring { transform-box: fill-box; transform-origin: center; animation: ring .6s ease-out .25s both; }
+  .pb { transform-box: fill-box; transform-origin: center; animation: burst .8s ease-out .25s both; }
+  .pb1 { --dx: 0px;   --dy: -16px; } .pb2 { --dx: 11px;  --dy: -11px; } .pb3 { --dx: 16px; --dy: 0px; }
+  .pb4 { --dx: 11px;  --dy: 11px; }  .pb5 { --dx: 0px;   --dy: 16px; }  .pb6 { --dx: -11px; --dy: 11px; }
+  .pb7 { --dx: -16px; --dy: 0px; }   .pb8 { --dx: -11px; --dy: -11px; }
+
+  /* People who turn on "reduce motion" in their system settings get a calmer version */
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .pop, .zap, .tw { animation: none; opacity: 0; }
+    .swirl { animation-duration: 8s; }
+    .ladle-x, .ladle-y { animation-duration: 4s; }
+  }
+</style>
+</head>
+<body>
+
+<button id="theme" type="button">Theme: auto</button>
+<button id="mode" type="button">Mode: brewing</button>
+<button id="brew" type="button">Brew: orange</button>
+<button id="reward" type="button">Reward: none</button>
+<button id="pop" type="button">✨ Pop it</button>
+<button id="scene" type="button">Room: hidden</button>
+
+<div class="hero">
+  <!-- ===================== THE CAULDRON DRAWING ===================== -->
+  <svg id="claudron" class="no-scene" viewBox="10 6 100 118" role="img" aria-label="A cauldron being stirred: Claude is working">
+    <defs>
+      <radialGradient id="glowGrad">
+        <stop offset="0%" class="b-glow" stop-opacity=".75"/>
+        <stop offset="100%" class="b-glow" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="liquidGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" class="b-top"/>
+        <stop offset="100%" class="b-bottom"/>
+      </linearGradient>
+      <radialGradient id="surfaceGlow">
+        <stop offset="0%" class="b-foam" stop-opacity=".9"/>
+        <stop offset="100%" class="b-foam" stop-opacity="0"/>
+      </radialGradient>
+      <!-- wrought iron: cool grey sheen on the left, near-black on the right -->
+      <linearGradient id="potGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#2a2a30"/>
+        <stop offset="18%" stop-color="#4c4c56"/>
+        <stop offset="38%" stop-color="#2d2c32"/>
+        <stop offset="70%" stop-color="#17161a"/>
+        <stop offset="90%" stop-color="#232227"/>
+        <stop offset="100%" stop-color="#2f2e34"/>
+      </linearGradient>
+      <!-- darkens the lower half of the pot -->
+      <linearGradient id="potShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#000" stop-opacity="0"/>
+        <stop offset="55%" stop-color="#000" stop-opacity=".12"/>
+        <stop offset="100%" stop-color="#000" stop-opacity=".45"/>
+      </linearGradient>
+      <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#5c5b65"/>
+        <stop offset="45%" stop-color="#2b2a30"/>
+        <stop offset="100%" stop-color="#151417"/>
+      </linearGradient>
+      <linearGradient id="legGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#46454e"/>
+        <stop offset="100%" stop-color="#18171b"/>
+      </linearGradient>
+      <!-- warm firelight on the pot's underside -->
+      <radialGradient id="underGlow">
+        <stop offset="0%" stop-color="#ff9a45" stop-opacity=".8"/>
+        <stop offset="50%" stop-color="#ff6a25" stop-opacity=".35"/>
+        <stop offset="100%" stop-color="#ff6a25" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="potClip"><path d="M23 56 C 19 80, 34 99, 60 99 C 86 99, 101 80, 97 56 Z"/></clipPath>
+      <!-- one iron rivet -->
+      <g id="rivet">
+        <circle r="1.05" fill="#302f36" stroke="#0e0d10" stroke-width=".3"/>
+        <circle cx="-.3" cy="-.35" r=".38" fill="#9a99a3"/>
+      </g>
+      <!-- the liquid only shows inside the pot's opening -->
+      <clipPath id="liquidClip"><ellipse cx="60" cy="55.5" rx="33" ry="6.5"/></clipPath>
+      <!-- Claude is only visible above the rim line -->
+      <clipPath id="peekClip"><rect x="0" y="0" width="120" height="54"/></clipPath>
+      <!-- a 4-pointed sparkle we reuse in several places -->
+      <path id="spark" d="M0 -3 Q0.6 -0.6 3 0 Q0.6 0.6 0 3 Q-0.6 0.6 -3 0 Q-0.6 -0.6 0 -3Z"/>
+      <!-- fire pieces -->
+      <path id="flame" d="M0 0 C-6 0 -7.5 -5.5 -5 -10 C-3.2 -13 -1.5 -15.5 -.4 -20 C1.6 -16 3.6 -14 5 -10.5 C7.2 -6 6 0 0 0Z"/>
+      <radialGradient id="emberGrad">
+        <stop offset="0%" stop-color="#ffd27a"/>
+        <stop offset="45%" stop-color="#f0612e" stop-opacity=".9"/>
+        <stop offset="100%" stop-color="#8a1f0f" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="logGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4a3328"/>
+        <stop offset="100%" stop-color="#1e1410"/>
+      </linearGradient>
+      <!-- one arm of the swirl (copied and rotated below) -->
+      <path id="arm" d="M0 0 C 6 -13, 21 -15, 29 -3" fill="none" stroke="var(--b-light)" stroke-width="5" stroke-linecap="round"/>
+    </defs>
+
+    <!-- 0. THE WITCH'S STUDY (background). Hidden in the tiny previews (class "no-scene"). -->
+    <g class="scene">
+      <defs>
+        <pattern id="stones" width="24" height="16" patternUnits="userSpaceOnUse">
+          <rect x="1" y="1" width="22" height="6.4" rx="2.2" fill="var(--stone)"/>
+          <rect x="-11" y="9" width="22" height="6.4" rx="2.2" fill="var(--stone)"/>
+          <rect x="13" y="9" width="22" height="6.4" rx="2.2" fill="var(--stone)"/>
+        </pattern>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" style="stop-color: var(--sky-top)"/>
+          <stop offset="100%" style="stop-color: var(--sky-bottom)"/>
+        </linearGradient>
+        <radialGradient id="floorGlow">
+          <stop offset="0%" stop-color="#ff9a45" stop-opacity=".45"/>
+          <stop offset="100%" stop-color="#ff9a45" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="orbGrad" cx=".4" cy=".35">
+          <stop offset="0%" stop-color="#e9fbff"/>
+          <stop offset="45%" stop-color="#7fd8e8"/>
+          <stop offset="100%" stop-color="#6a4fc9"/>
+        </radialGradient>
+      </defs>
+
+      <!-- stone wall -->
+      <rect x="-5" y="-45" width="130" height="146" fill="var(--wall)"/>
+      <rect x="-5" y="-45" width="130" height="146" fill="url(#stones)" opacity=".75"/>
+
+      <!-- arched window: sun by day, moon and stars by night -->
+      <path d="M47 -6 V-23 A13 13 0 0 1 73 -23 V-6 Z" fill="url(#skyGrad)"/>
+      <g class="sun">
+        <circle cx="55" cy="-25" r="4.2" fill="#ffd56b"/>
+        <ellipse cx="65" cy="-14" rx="5" ry="2" fill="#fff" opacity=".85"/>
+        <ellipse cx="68" cy="-15.2" rx="3" ry="1.8" fill="#fff" opacity=".85"/>
+      </g>
+      <g class="moon">
+        <circle cx="66" cy="-26" r="3.8" fill="#f6eec8"/>
+        <circle cx="65" cy="-27" r=".7" fill="#e2d8ad"/><circle cx="67.4" cy="-24.6" r=".5" fill="#e2d8ad"/>
+        <circle class="star"    cx="53" cy="-28" r=".55" fill="#fff"/>
+        <circle class="star s2" cx="57" cy="-17" r=".45" fill="#fff"/>
+        <circle class="star s3" cx="69" cy="-12" r=".5" fill="#fff"/>
+      </g>
+      <path d="M47 -6 V-23 A13 13 0 0 1 73 -23 V-6 Z M60 -36 V-6 M47 -19 H73" fill="none" stroke="var(--frame)" stroke-width="1.8"/>
+      <rect x="45" y="-6.5" width="30" height="2.6" rx="1" fill="var(--wood)"/>
+
+      <!-- fairy lights along the top -->
+      <path d="M-2 -39 Q30 -30 60 -38.5 Q90 -30 122 -39" fill="none" stroke="#4a4458" stroke-width=".5"/>
+      <circle class="bulb"    cx="8"   cy="-35.6" r="1.1" fill="#b48cff"/>
+      <circle class="bulb b2" cx="19"  cy="-33.6" r="1.1" fill="#ffb46b"/>
+      <circle class="bulb b3" cx="30"  cy="-33.3" r="1.1" fill="#6fe3d6"/>
+      <circle class="bulb"    cx="41"  cy="-34.6" r="1.1" fill="#b48cff"/>
+      <circle class="bulb b2" cx="79"  cy="-34.6" r="1.1" fill="#ffb46b"/>
+      <circle class="bulb b3" cx="90"  cy="-33.3" r="1.1" fill="#6fe3d6"/>
+      <circle class="bulb"    cx="101" cy="-33.6" r="1.1" fill="#b48cff"/>
+      <circle class="bulb b2" cx="112" cy="-35.6" r="1.1" fill="#ffb46b"/>
+
+      <!-- LEFT: the "spell server" rack, with a candle on top -->
+      <rect x="1" y="-12" width="19" height="112" rx="1.5" fill="#2a2c35" stroke="#15161b" stroke-width=".8"/>
+      <g fill="#353844" stroke="#1b1c22" stroke-width=".4">
+        <rect x="3" y="-8" width="15" height="9" rx=".8"/><rect x="3" y="4" width="15" height="9" rx=".8"/>
+        <rect x="3" y="16" width="15" height="9" rx=".8"/><rect x="3" y="28" width="15" height="9" rx=".8"/>
+        <rect x="3" y="70" width="15" height="9" rx=".8"/><rect x="3" y="82" width="15" height="9" rx=".8"/>
+      </g>
+      <g>
+        <circle class="led"    cx="5.5" cy="-3.5" r=".8" fill="#5df08a"/><circle class="led l2" cx="8"   cy="-3.5" r=".8" fill="#b48cff"/>
+        <circle class="led l3" cx="5.5" cy="8.5"  r=".8" fill="#ffb46b"/><circle class="led"    cx="8"   cy="8.5"  r=".8" fill="#5df08a"/>
+        <circle class="led l2" cx="5.5" cy="20.5" r=".8" fill="#5df08a"/><circle class="led l3" cx="8"   cy="20.5" r=".8" fill="#6fe3d6"/>
+        <circle class="led"    cx="5.5" cy="32.5" r=".8" fill="#b48cff"/><circle class="led l2" cx="8"   cy="32.5" r=".8" fill="#5df08a"/>
+        <circle class="led l3" cx="5.5" cy="74.5" r=".8" fill="#5df08a"/><circle class="led"    cx="8"   cy="74.5" r=".8" fill="#ffb46b"/>
+        <circle class="led l2" cx="5.5" cy="86.5" r=".8" fill="#6fe3d6"/><circle class="led l3" cx="8"   cy="86.5" r=".8" fill="#5df08a"/>
+      </g>
+      <!-- glowing rune panel -->
+      <rect x="3" y="41" width="15" height="25" rx=".8" fill="#1d1e26" stroke="#1b1c22" stroke-width=".4"/>
+      <path class="rune" d="M10.5 45 V62 M6.5 49 L10.5 53 L14.5 49 M6.5 58 L10.5 54 L14.5 58" fill="none" stroke="var(--magic)" stroke-width="1" stroke-linecap="round"/>
+      <!-- candle -->
+      <rect x="8.5" y="-19" width="4" height="7" rx=".8" fill="#f3e6c9" stroke="#d9c7a0" stroke-width=".3"/>
+      <path d="M10.5 -19 v-1" stroke="#333" stroke-width=".4"/>
+      <path class="candle" d="M10.5 -20 C 9.3 -21.5, 10 -23.5, 10.5 -24.6 C 11 -23.5, 11.7 -21.5, 10.5 -20 Z" fill="#ffc94d"/>
+      <!-- glowing data cable along the floor -->
+      <path d="M19 98 C 24 103, 26 109, 37 110" fill="none" stroke="#3a3550" stroke-width="1.6" stroke-linecap="round"/>
+      <path class="datastream" d="M19 98 C 24 103, 26 109, 37 110" fill="none" stroke="var(--magic)" stroke-width=".6" stroke-dasharray="1.5 3" stroke-linecap="round"/>
+
+      <!-- RIGHT: shelves, books, jars, crystal ball, broom -->
+      <rect x="100" y="-14" width="22" height="2.4" fill="var(--wood)"/>
+      <rect x="102" y="-23" width="3" height="9" fill="#7b4fd1"/><rect x="105.2" y="-24.5" width="2.6" height="10.5" fill="#d9774b"/>
+      <rect x="108" y="-22" width="3.2" height="8" fill="#3f8f6b"/>
+      <rect x="111.4" y="-21.4" width="2.4" height="7.4" fill="#c9a24a" transform="rotate(12 112.6 -14)"/>
+      <circle cx="118" cy="-17" r="2.6" fill="#e45ca0" opacity=".85"/><rect x="117.2" y="-21" width="1.6" height="2" fill="#b98552"/>
+
+      <rect x="100" y="22" width="22" height="2.4" fill="var(--wood)"/>
+      <rect x="102" y="14" width="4" height="8" rx="1" fill="#7fd8a0" opacity=".85"/><rect x="102.5" y="12.6" width="3" height="1.6" fill="#b98552"/>
+      <path d="M108 22 L108 17 L107 15 L111 15 L110 17 L110 22 Z" fill="#b48cff" opacity=".85"/>
+      <rect x="113.5" y="20.4" width="7" height="1.6" rx=".8" fill="var(--wood-dark)"/>
+      <circle cx="117" cy="16.4" r="4" fill="url(#orbGrad)"/>
+      <g class="orbcode" stroke="#fff" stroke-width=".4" stroke-linecap="round" opacity=".8">
+        <path d="M114.8 15.3 h2.4 M115.4 16.6 h3 M115 17.9 h1.8"/>
+      </g>
+      <ellipse cx="115.6" cy="14.6" rx="1" ry=".6" fill="#fff" opacity=".7"/>
+
+      <!-- broom leaning on the wall -->
+      <path d="M115.5 99 L109 48" stroke="#8a5d3b" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M113 86 L117.6 85.2 L119.8 100 L110.2 101.2 Z" fill="#d9b25e" stroke="#a8843a" stroke-width=".4"/>
+      <path d="M112.7 88.5 L117.9 87.8" stroke="#a8843a" stroke-width=".8"/>
+
+      <!-- wooden floor + baseboard -->
+      <rect x="-5" y="100" width="130" height="35" fill="var(--floor)"/>
+      <rect x="-5" y="98.5" width="130" height="2.5" fill="var(--wood-dark)"/>
+      <g stroke="var(--floor-line)" stroke-width=".6">
+        <path d="M-5 108 H125 M-5 117 H125 M-5 127 H125"/>
+        <path d="M14 101 V108 M52 101 V108 M93 101 V108 M30 108 V117 M75 108 V117 M110 108 V117 M8 117 V127 M48 117 V127 M88 117 V127"/>
+      </g>
+      <!-- warm firelight on the floor -->
+      <ellipse class="glow" cx="60" cy="116" rx="44" ry="12" fill="url(#floorGlow)"/>
+      <!-- hearth stones around the fire -->
+      <g fill="#8d8a93" stroke="#5f5c66" stroke-width=".4">
+        <ellipse cx="40" cy="113" rx="3.2" ry="2"/><ellipse cx="47" cy="110.8" rx="3" ry="1.8"/>
+        <ellipse cx="73" cy="110.8" rx="3" ry="1.8"/><ellipse cx="80" cy="113" rx="3.2" ry="2"/>
+        <ellipse cx="38.5" cy="118.5" rx="3.4" ry="2.1"/><ellipse cx="81.5" cy="118.5" rx="3.4" ry="2.1"/>
+        <ellipse cx="44" cy="123" rx="3.4" ry="2.1"/><ellipse cx="76" cy="123" rx="3.4" ry="2.1"/>
+        <ellipse cx="52" cy="125" rx="3.4" ry="2"/><ellipse cx="60" cy="125.6" rx="3.4" ry="2"/><ellipse cx="68" cy="125" rx="3.4" ry="2"/>
+      </g>
+
+      <!-- floor props (for the critter to play with later) -->
+      <g class="yarn">
+        <path d="M27 116 C 24 120, 30 122, 26 126" fill="none" stroke="#e05a78" stroke-width=".6"/>
+        <circle cx="24" cy="113" r="4" fill="#e86a88"/>
+        <path d="M20.6 111.6 C 23 110, 26 111, 27.6 113.4 M21 114.6 C 23 112.6, 26 113.4, 27 116 M22 110 C 23.5 112, 23.5 115, 22 116.6" fill="none" stroke="#c4466a" stroke-width=".5"/>
+      </g>
+      <g class="books">
+        <rect x="93" y="114" width="13" height="3.4" rx=".6" fill="#3f8f6b"/>
+        <rect x="94.5" y="110.8" width="11" height="3.2" rx=".6" fill="#7b4fd1"/>
+        <rect x="93.6" y="107.8" width="12" height="3" rx=".6" fill="#d9774b" transform="rotate(-4 99.6 109.3)"/>
+        <path d="M95 115.7 H105 M96 112.4 H104" stroke="#f3e6c9" stroke-width=".4" opacity=".7"/>
+      </g>
+    </g>
+
+    <!-- 1. soft glow -->
+    <ellipse class="glow" cx="60" cy="50" rx="50" ry="30" fill="url(#glowGrad)"/>
+
+    <!-- 2. fire: glowing ember bed, layered flames, rising sparks, charred logs -->
+    <g transform="translate(60 114)">
+      <ellipse class="embers" cx="0" cy="0" rx="18" ry="4.5" fill="url(#emberGrad)"/>
+      <!-- outer flames: deep red-orange -->
+      <g transform="translate(-9 0) scale(.8 .85)"><use href="#flame" class="flame f2" fill="#d9442a" opacity=".9"/></g>
+      <g transform="translate(9 0) scale(.75 .8) rotate(4)"><use href="#flame" class="flame f3" fill="#d9442a" opacity=".9"/></g>
+      <g transform="scale(1.15 1.1)"><use href="#flame" class="flame f1" fill="#e2552b"/></g>
+      <!-- middle flames: orange -->
+      <g transform="translate(-5 0) scale(.75 .8) rotate(-6)"><use href="#flame" class="flame f4" fill="#f2843a"/></g>
+      <g transform="translate(5 0) scale(.8 .85) rotate(5)"><use href="#flame" class="flame f2" fill="#f2843a"/></g>
+      <g transform="scale(.9)"><use href="#flame" class="flame f3" fill="#f59a45"/></g>
+      <!-- inner flames: yellow, then a bright core -->
+      <g transform="translate(-2.5 0) scale(.45 .5)"><use href="#flame" class="flame f1" fill="#ffc94d"/></g>
+      <g transform="translate(2.5 0) scale(.45 .55)"><use href="#flame" class="flame f4" fill="#ffc94d"/></g>
+      <g transform="scale(.6 .62)"><use href="#flame" class="flame f2" fill="#ffd970"/></g>
+      <g transform="scale(.32 .36)"><use href="#flame" class="flame f3" fill="#fff3cf"/></g>
+      <!-- sparks drifting up -->
+      <circle class="spark"    cx="-4" cy="-8" r=".8" fill="#ffb347"/>
+      <circle class="spark s2" cx="3"  cy="-9" r=".6" fill="#ffd27a"/>
+      <circle class="spark s3" cx="0"  cy="-7" r=".7" fill="#ff8c3a"/>
+      <!-- charred logs: dark wood, ash-grey ends, glowing cracks -->
+      <g transform="rotate(9)">
+        <rect x="-17" y="-1" width="34" height="5" rx="2.5" fill="url(#logGrad)"/>
+        <ellipse cx="16" cy="1.5" rx="1.6" ry="2.5" fill="#7a6a5e"/>
+        <ellipse cx="16" cy="1.5" rx=".8" ry="1.3" fill="#4a3a30"/>
+        <path class="crack" d="M-13 1.2 l3 .7 l2.5 -.9 l3.5 .6" fill="none" stroke="#ff7a2e" stroke-width=".7" stroke-linecap="round"/>
+        <path class="crack c2" d="M3 2.6 l3 -.6 l3 .5" fill="none" stroke="#ff9a3e" stroke-width=".6" stroke-linecap="round"/>
+      </g>
+      <g transform="rotate(-9)">
+        <rect x="-17" y="-1" width="34" height="5" rx="2.5" fill="url(#logGrad)"/>
+        <ellipse cx="-16" cy="1.5" rx="1.6" ry="2.5" fill="#7a6a5e"/>
+        <ellipse cx="-16" cy="1.5" rx=".8" ry="1.3" fill="#4a3a30"/>
+        <path class="crack c2" d="M-8 2.4 l3 -.7 l3 .8 l3 -.5" fill="none" stroke="#ff7a2e" stroke-width=".7" stroke-linecap="round"/>
+        <path class="crack" d="M7 1.2 l3 .6 l3 -.4" fill="none" stroke="#ffb04a" stroke-width=".5" stroke-linecap="round"/>
+      </g>
+      <!-- soot / ash smudge -->
+      <ellipse cx="0" cy="5" rx="16" ry="1.2" fill="#000" opacity=".18"/>
+    </g>
+
+    <!-- 3. Claude: a blocky little orange critter that climbs up onto the rim to check the brew -->
+    <g clip-path="url(#peekClip)">
+      <g transform="translate(88 0)">
+        <g class="claude">
+          <!-- wand (held in the left arm) + its spark -->
+          <g class="wand">
+            <line x1="-11" y1="38.5" x2="-19" y2="32" stroke="#3b2f5c" stroke-width="1.6" stroke-linecap="round"/>
+            <use href="#spark" class="wandtip" x="-20" y="31" fill="#ffd98a"/>
+          </g>
+          <circle class="zap" cx="-20" cy="31" r="1.4" fill="var(--magic)"/>
+          <!-- act 2: a little red mushroom, held up before it's tossed in -->
+          <g class="ingr">
+            <rect x="-15.2" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
+            <path d="M-18 34.4 C -18 30.6, -10 30.6, -10 34.4 Z" fill="#e0483c"/>
+            <circle cx="-15.8" cy="32.6" r=".55" fill="#fff"/><circle cx="-12.6" cy="33.1" r=".45" fill="#fff"/>
+          </g>
+          <!-- resting: sleepy z's -->
+          <g class="zzz" font-family="ui-rounded, system-ui, sans-serif" font-weight="700" fill="var(--magic)">
+            <text class="zz"    x="8"  y="27" font-size="4">z</text>
+            <text class="zz z2" x="8"  y="27" font-size="3.4">z</text>
+            <text class="zz z3" x="8"  y="27" font-size="2.8">z</text>
+          </g>
+          <!-- four little legs -->
+          <rect class="leg l1" x="-7.5" y="43.5" width="2.2" height="5" fill="#c4613f"/>
+          <rect class="leg l2" x="-3.3" y="43.5" width="2.2" height="5" fill="#c4613f"/>
+          <rect class="leg l3" x="1.1"  y="43.5" width="2.2" height="5" fill="#c4613f"/>
+          <rect class="leg l4" x="5.3"  y="43.5" width="2.2" height="5" fill="#c4613f"/>
+          <!-- stubby arms -->
+          <rect x="-12.5" y="36.5" width="4" height="4" fill="#d77757"/>
+          <rect x="8.5"   y="36.5" width="4" height="4" fill="#d77757"/>
+          <!-- body -->
+          <rect x="-9" y="32" width="18" height="12" fill="#d77757"/>
+          <!-- eyes (shifted left: looking at the pot) -->
+          <g class="eyes">
+            <rect x="-5.6" y="35" width="2.2" height="4" fill="#1d1712"/>
+            <rect x="1.6"  y="35" width="2.2" height="4" fill="#1d1712"/>
+          </g>
+          <!-- tiny tilted witch hat -->
+          <g transform="rotate(-10 0 32)">
+            <path d="M-6 31.5 L 1 18 C 2.5 16, 5 16.5, 7 18.5 C 4.5 19, 3.5 21, 3.8 24 L 6 31.5 Z" fill="#5b4b91"/>
+            <rect x="-5.4" y="28.6" width="11" height="2.4" fill="#f4a259"/>
+            <ellipse cx="0" cy="31.8" rx="10" ry="2.2" fill="#4a3d78"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- 4. wrought-iron pot -->
+    <!-- tapered iron feet, lit orange on the side facing the fire -->
+    <path d="M36 86 L44 86 L42.6 101 Q42.3 104 39.8 104 L38.4 104 Q35.8 104 35.7 101 Z" fill="url(#legGrad)" stroke="var(--pot-line)" stroke-width="1"/>
+    <path d="M76 86 L84 86 L84.3 101 Q84.2 104 81.6 104 L80.2 104 Q77.7 104 77.4 101 Z" fill="url(#legGrad)" stroke="var(--pot-line)" stroke-width="1"/>
+    <path class="firelight" d="M42.9 91 L42.3 101" stroke="#ff8a3d" stroke-width="1.1" stroke-linecap="round"/>
+    <path class="firelight" d="M77.1 91 L77.7 101" stroke="#ff8a3d" stroke-width="1.1" stroke-linecap="round"/>
+    <!-- body -->
+    <path d="M23 56 C 19 80, 34 99, 60 99 C 86 99, 101 80, 97 56 Z" fill="url(#potGrad)" stroke="var(--pot-line)" stroke-width="1.5"/>
+    <g clip-path="url(#potClip)">
+      <rect x="18" y="50" width="84" height="52" fill="url(#potShade)"/>
+      <!-- hammered dents: a dark dip with a faint lit edge above it -->
+      <g fill="#000" opacity=".2">
+        <ellipse cx="40" cy="80" rx="2.2" ry="1.4"/><ellipse cx="70" cy="86" rx="2.6" ry="1.6"/>
+        <ellipse cx="55" cy="92" rx="2" ry="1.2"/><ellipse cx="82" cy="76" rx="1.8" ry="1.2"/>
+        <ellipse cx="33" cy="74" rx="1.6" ry="1.1"/><ellipse cx="62" cy="79" rx="1.4" ry="1"/>
+      </g>
+      <g fill="#fff" opacity=".06">
+        <ellipse cx="39.6" cy="79.3" rx="2" ry="1"/><ellipse cx="69.5" cy="85.2" rx="2.3" ry="1.1"/>
+        <ellipse cx="54.6" cy="91.4" rx="1.8" ry=".9"/><ellipse cx="81.6" cy="75.4" rx="1.6" ry=".8"/>
+        <ellipse cx="32.7" cy="73.4" rx="1.4" ry=".8"/><ellipse cx="61.6" cy="78.4" rx="1.2" ry=".7"/>
+      </g>
+      <!-- a few specks of rust -->
+      <g fill="#8a4a2a" opacity=".3">
+        <ellipse cx="76" cy="82" rx="1.6" ry="1"/><ellipse cx="45" cy="88" rx="1.2" ry=".8"/>
+        <ellipse cx="87" cy="71" rx="1" ry=".7"/><ellipse cx="51" cy="76.5" rx=".8" ry=".6"/>
+      </g>
+      <!-- glow from the fire on the underside -->
+      <ellipse class="underglow" cx="60" cy="101" rx="30" ry="12" fill="url(#underGlow)"/>
+      <!-- iron band around the belly -->
+      <path d="M21 66 C 40 74.5, 80 74.5, 99 66" fill="none" stroke="#141317" stroke-width="3.2"/>
+      <path d="M21 64.9 C 40 73.3, 80 73.3, 99 64.9" fill="none" stroke="#5a5962" stroke-width=".55" opacity=".7"/>
+    </g>
+    <!-- rivets on the band -->
+    <use href="#rivet" x="28" y="68.6"/><use href="#rivet" x="38" y="70.9"/>
+    <use href="#rivet" x="49" y="72"/><use href="#rivet" x="60" y="72.4"/>
+    <use href="#rivet" x="71" y="72"/><use href="#rivet" x="82" y="70.9"/>
+    <use href="#rivet" x="92" y="68.6"/>
+    <!-- metal sheen down the left side -->
+    <path d="M30 64 C 29.5 74, 34 84, 43 90" fill="none" stroke="#c9c8d2" stroke-opacity=".2" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M30.4 66 C 30.2 74, 34 82, 41 87.5" fill="none" stroke="#e6e5ee" stroke-opacity=".3" stroke-width=".7" stroke-linecap="round"/>
+    <!-- ring handles on each side -->
+    <circle cx="18.6" cy="64" r="3.6" fill="none" stroke="var(--pot-line)" stroke-width="2.8"/>
+    <circle cx="18.6" cy="64" r="3.6" fill="none" stroke="#2c2b31" stroke-width="1.8"/>
+    <path d="M15.4 62.6 A3.6 3.6 0 0 1 19.6 60.5" fill="none" stroke="#8e8d97" stroke-width=".5"/>
+    <rect x="20.5" y="59.6" width="3.6" height="3.2" rx=".8" fill="#2c2b31" stroke="var(--pot-line)" stroke-width=".6"/>
+    <circle cx="101.4" cy="64" r="3.6" fill="none" stroke="var(--pot-line)" stroke-width="2.8"/>
+    <circle cx="101.4" cy="64" r="3.6" fill="none" stroke="#2c2b31" stroke-width="1.8"/>
+    <path d="M98.2 62.6 A3.6 3.6 0 0 1 102.4 60.5" fill="none" stroke="#8e8d97" stroke-width=".5"/>
+    <rect x="95.9" y="59.6" width="3.6" height="3.2" rx=".8" fill="#2c2b31" stroke="var(--pot-line)" stroke-width=".6"/>
+    <!-- thick rolled rim with highlights -->
+    <ellipse cx="60" cy="55" rx="38.5" ry="9.2" fill="url(#rimGrad)" stroke="var(--pot-line)" stroke-width="1.5"/>
+    <path d="M35 48 A38.5 9.2 0 0 1 85 48" fill="none" stroke="#7a7984" stroke-width=".5" opacity=".6"/>
+    <path d="M30 59.67 A36.5 8.2 0 0 0 75 62.47" fill="none" stroke="#9a99a3" stroke-width=".6" opacity=".55"/>
+    <ellipse cx="60" cy="55" rx="34.5" ry="7.2" fill="#0f0e11"/>
+    <!-- inner lip catching the brew's glow -->
+    <ellipse cx="60" cy="55.3" rx="34" ry="6.9" fill="none" stroke="var(--b-glow)" stroke-width=".5" opacity=".35"/>
+
+    <!-- 5. orange liquid with a spinning swirl -->
+    <g clip-path="url(#liquidClip)">
+      <rect x="20" y="45" width="80" height="20" fill="url(#liquidGrad)"/>
+      <g transform="translate(60 55.5) scale(1 .21)">
+        <g class="swirl">
+          <use href="#arm"/>
+          <use href="#arm" transform="rotate(180)"/>
+          <use href="#arm" transform="rotate(90) scale(.6)" opacity=".6"/>
+          <use href="#arm" transform="rotate(270) scale(.6)" opacity=".6"/>
+          <circle r="16" fill="none" stroke="var(--b-light)" stroke-width="3" stroke-dasharray="10 8" opacity=".7"/>
+        </g>
+      </g>
+      <ellipse class="glow" cx="56" cy="54.5" rx="20" ry="4" fill="url(#surfaceGlow)"/>
+      <g class="drift">
+        <circle class="pop"    cx="46" cy="56" r="1.6" fill="none" stroke="var(--b-foam)" stroke-width=".8"/>
+        <circle class="pop d1" cx="72" cy="54" r="1.4" fill="none" stroke="var(--b-foam)" stroke-width=".8"/>
+        <circle class="pop d2" cx="63" cy="58" r="1.2" fill="none" stroke="var(--b-foam)" stroke-width=".8"/>
+        <circle class="pop d3" cx="38" cy="54.5" r="1.1" fill="none" stroke="var(--b-foam)" stroke-width=".7"/>
+        <circle class="pop d4" cx="80" cy="56.5" r="1.3" fill="none" stroke="var(--b-foam)" stroke-width=".7"/>
+        <circle class="pop d5" cx="55" cy="52.5" r="1"   fill="none" stroke="var(--b-foam)" stroke-width=".7"/>
+        <!-- round bubbles that swell up and burst -->
+        <g class="bulge">
+          <circle cx="52" cy="57.5" r="2" fill="var(--b-bubble)" stroke="var(--b-foam)" stroke-width=".5"/>
+          <circle cx="51.3" cy="56.8" r=".55" fill="#fff4dc"/>
+        </g>
+        <g class="bulge b2">
+          <circle cx="75" cy="55" r="1.6" fill="var(--b-bubble)" stroke="var(--b-foam)" stroke-width=".5"/>
+          <circle cx="74.4" cy="54.4" r=".45" fill="#fff4dc"/>
+        </g>
+        <g class="bulge b3">
+          <circle cx="41" cy="56.2" r="1.4" fill="var(--b-bubble)" stroke="var(--b-foam)" stroke-width=".5"/>
+          <circle cx="40.5" cy="55.7" r=".4" fill="#fff4dc"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- 6. dotted magic ring orbiting the pot -->
+    <ellipse class="orbit" cx="60" cy="56" rx="45" ry="12" fill="none" stroke="var(--magic)"
+             stroke-width=".9" stroke-dasharray="0.1 4.9" stroke-linecap="round" opacity=".7"/>
+
+    <!-- 7. the stirring ladle (moves in a circle) -->
+    <g class="ladle-x">
+      <g class="ladle-y">
+        <circle class="aura" cx="48" cy="22" r="6" fill="var(--magic)"/>
+        <line x1="60" y1="55" x2="48" y2="22" stroke="#7a4b2f" stroke-width="4" stroke-linecap="round"/>
+        <line x1="59" y1="52" x2="48.6" y2="23.5" stroke="#b47a50" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="48" cy="22" r="2.8" fill="#8f5a38"/>
+        <!-- ripple ring where the ladle dips into the liquid -->
+        <ellipse cx="60" cy="55.6" rx="5.5" ry="1.8" fill="var(--b-bubble)" stroke="var(--b-foam)" stroke-width=".8"/>
+        <!-- magic sparkles around the handle -->
+        <use href="#spark" class="tw"    x="42" y="17" fill="var(--magic)"/>
+        <use href="#spark" class="tw d1" x="54" y="15" fill="var(--magic)"/>
+        <use href="#spark" class="tw d2" x="43" y="29" fill="#ffd98a"/>
+        <use href="#spark" class="tw d3" x="56" y="34" fill="var(--magic)"/>
+      </g>
+    </g>
+
+    <!-- 8. bubbles + little code symbols drifting up -->
+    <circle class="rise"    cx="47" cy="50" r="1.8" fill="var(--b-light)"/>
+    <circle class="rise d2" cx="70" cy="50" r="1.4" fill="var(--b-light)"/>
+    <circle class="rise d4" cx="58" cy="50" r="1.1" fill="var(--b-light)"/>
+    <text class="rise glyph d1" x="66" y="50">&lt;/&gt;</text>
+    <text class="rise glyph d3" x="40" y="50">{ }</text>
+    <text class="rise glyph d4" x="72" y="48">01</text>
+
+    <!-- 8b. act 2: the tossed mushroom flies into the pot and splashes -->
+    <g class="toss">
+      <rect x="72.8" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
+      <path d="M70 34.4 C 70 30.6, 78 30.6, 78 34.4 Z" fill="#e0483c"/>
+      <circle cx="72.2" cy="32.6" r=".55" fill="#fff"/><circle cx="75.4" cy="33.1" r=".45" fill="#fff"/>
+    </g>
+    <ellipse class="splash" cx="63" cy="55.5" rx="3" ry="1" fill="none" stroke="var(--b-foam)" stroke-width=".8"/>
+    <circle class="drop"    cx="62" cy="54.5" r=".8" fill="var(--b-light)"/>
+    <circle class="drop d2" cx="64" cy="54.5" r=".7" fill="var(--b-light)"/>
+
+    <!-- 8c. THE CAT: black by day, ginger by night (colors: --cat-* variables).
+         Naps by the fire, stretches, yawns, wanders to the other side and back.
+         Every pose faces right (toward the fire from the left spot); .cat-flip turns it around.
+         (0,0) is where its paws touch the floor. -->
+    <g class="cat" transform="translate(0 121)">
+      <defs>
+        <radialGradient id="catFur" cx=".38" cy=".32" r=".8">
+          <stop offset="0%" style="stop-color: var(--cat-light)"/>
+          <stop offset="55%" style="stop-color: var(--cat-fur)"/>
+          <stop offset="100%" style="stop-color: var(--cat-shade)"/>
+        </radialGradient>
+      </defs>
+      <g class="cat-move">
+        <g class="cat-flip">
+          <g stroke="var(--cat-line)" stroke-width=".4" stroke-linejoin="round">
+
+            <!-- ===== curled up asleep ===== -->
+            <g class="cat-curl">
+              <ellipse cx="0" cy="-.1" rx="8.6" ry="1.2" fill="#000" opacity=".22" stroke="none"/>
+              <g class="cat-breathe">
+                <!-- body with a shaded haunch and tabby stripes -->
+                <ellipse cx="0" cy="-4.4" rx="7.6" ry="4.4" fill="url(#catFur)"/>
+                <path d="M-5.8 -3.4 C -4.2 -1.4, -1.6 -1.2, .6 -2.4" fill="none" stroke="var(--cat-shade)" stroke-width=".55"/>
+                <path d="M-4.6 -8.2 q1 2 .4 4 M-1.9 -8.7 q1 2.2 .4 4.4 M.9 -8.6 q.9 2 .3 4 M-6.4 -6.6 q1 1.4 .7 3" fill="none" stroke="var(--cat-stripe)" stroke-width=".75" stroke-linecap="round"/>
+                <!-- tail wrapped round the front, with rings -->
+                <path d="M-6.9 -2.8 C -9.8 .6, -4 1.7, 2 1.2 C 5.4 .9, 7.7 -.1, 8.1 -1.6 C 7.2 -.8, 5 -.1, 2 0 C -3 .3, -7.5 -.3, -6.2 -3.6 Z" fill="url(#catFur)"/>
+                <path d="M-3.4 1.1 v-1.2 M-.4 1.2 v-1.2 M2.8 1 v-1.1 M5.6 .5 v-1" stroke="var(--cat-stripe)" stroke-width=".55" stroke-linecap="round"/>
+                <!-- tucked front paw -->
+                <ellipse cx="3.8" cy="-.9" rx="1.7" ry=".95" fill="var(--cat-paw)" stroke-width=".3"/>
+                <!-- head resting forward, ears soft -->
+                <path class="cat-ear" d="M3 -7.6 L3.5 -11 L5.7 -8.5 Z" fill="url(#catFur)"/>
+                <path d="M3.6 -8.1 L3.8 -10 L5 -8.6 Z" fill="var(--cat-ear)" stroke="none"/>
+                <path d="M6.2 -8.5 L8.3 -10.7 L8.6 -7.2 Z" fill="url(#catFur)"/>
+                <path d="M6.8 -8.4 L8 -9.7 L8.1 -7.8 Z" fill="var(--cat-ear)" stroke="none"/>
+                <circle cx="5.7" cy="-5.4" r="3.5" fill="url(#catFur)"/>
+                <path d="M4.9 -8.4 v1.2 M5.8 -8.7 v1.4 M6.7 -8.4 v1.2" stroke="var(--cat-stripe)" stroke-width=".45" stroke-linecap="round"/>
+                <ellipse cx="7" cy="-4.2" rx="1.7" ry="1.15" fill="var(--cat-muzzle)" stroke="none"/>
+                <!-- sleepy closed eyes, nose, whiskers -->
+                <path d="M4.5 -5.6 q.7 .6 1.4 0 M6.8 -5.7 q.6 .5 1.2 0" fill="none" stroke="var(--cat-detail)" stroke-width=".45" stroke-linecap="round"/>
+                <path d="M7.9 -4.9 L8.7 -4.9 L8.3 -4.4 Z" fill="var(--cat-nose)" stroke="none"/>
+                <path d="M8.4 -4.1 L11 -4.7 M8.4 -3.8 L11.1 -3.7" stroke="var(--cat-whisker)" stroke-width=".22" stroke-linecap="round"/>
+                <!-- warm firelight on the side facing the fire -->
+                <path class="firelit" d="M8.2 -8.1 A3.5 3.5 0 0 1 9.1 -4.4" fill="none" stroke="#ffb066" stroke-width=".6" stroke-linecap="round" opacity=".6"/>
+              </g>
+            </g>
+
+            <!-- ===== big stretch: front paws forward, rear up, tail high ===== -->
+            <g class="cat-stretch">
+              <ellipse cx="1.4" cy="-.1" rx="8.4" ry="1" fill="#000" opacity=".22" stroke="none"/>
+              <path d="M-6.4 -7.6 C -9 -11, -7.8 -15.4, -4.8 -15 C -4.1 -14.9, -4.3 -14.2, -5 -14.1 C -7 -13.6, -7.6 -10.6, -5.4 -8.2 Z" fill="url(#catFur)"/>
+              <path d="M-7.4 -11.6 l1.1 .1 M-7.2 -13.6 l1 .6" stroke="var(--cat-stripe)" stroke-width=".5" stroke-linecap="round"/>
+              <path d="M-6.8 -6.6 L-6.7 -.1 L-5 -.1 L-4.9 -6 Z M-4.7 -6.2 L-4.5 -.1 L-2.9 -.1 L-3 -5.4 Z" fill="url(#catFur)"/>
+              <ellipse cx="-5.8" cy="-.3" rx="1" ry=".45" fill="var(--cat-paw)" stroke-width=".25"/>
+              <ellipse cx="-3.7" cy="-.3" rx="1" ry=".45" fill="var(--cat-paw)" stroke-width=".25"/>
+              <path d="M-7 -8.4 C -3.4 -10.2, 2 -7.4, 5.6 -3.8 L 6.6 -2.4 C 4.6 -1.2, 1.4 -2.2, -1.6 -4.2 C -3.8 -5.4, -6 -5.6, -7 -5.2 Z" fill="url(#catFur)"/>
+              <path d="M-1 -4.5 C 1.4 -3, 3.6 -2.4, 5.4 -2.6" fill="none" stroke="var(--cat-muzzle)" stroke-width=".7" opacity=".7" stroke-linecap="round"/>
+              <path d="M-5 -8.9 l.6 1.9 M-2.5 -8.7 l.4 1.9 M0 -7.6 l.2 1.7 M2.4 -6 l0 1.5" stroke="var(--cat-stripe)" stroke-width=".65" stroke-linecap="round"/>
+              <path d="M4.6 -2.4 L9.6 -.7 M3.9 -1.7 L8.9 -.1" stroke="var(--cat-fur)" stroke-width="1.5" stroke-linecap="round"/>
+              <ellipse cx="9.9" cy="-.6" rx=".9" ry=".55" fill="var(--cat-paw)" stroke-width=".25"/>
+              <ellipse cx="9.1" cy="0" rx=".9" ry=".5" fill="var(--cat-paw)" stroke-width=".25"/>
+              <path d="M6 -6 L5 -8.9 L7.6 -6.7 Z M8.2 -6.6 L9.2 -9.3 L10 -5.9 Z" fill="url(#catFur)"/>
+              <path d="M6.2 -6.6 L5.7 -8 L7 -6.9 Z M8.7 -6.7 L9.2 -8.2 L9.6 -6.3 Z" fill="var(--cat-ear)" stroke="none"/>
+              <circle cx="7.8" cy="-3.8" r="2.9" fill="url(#catFur)"/>
+              <ellipse cx="9" cy="-2.9" rx="1.35" ry=".95" fill="var(--cat-muzzle)" stroke="none"/>
+              <path d="M6.8 -4.4 q.6 .5 1.2 0 M8.7 -4.5 q.5 .4 1 0" fill="none" stroke="var(--cat-detail)" stroke-width=".4" stroke-linecap="round"/>
+              <path d="M9.8 -3.5 L10.4 -3.5 L10.1 -3.1 Z" fill="var(--cat-nose)" stroke="none"/>
+              <ellipse class="cat-yawn2" cx="9.7" cy="-2.2" rx=".85" ry="1" fill="#c9566e" stroke="none"/>
+              <path d="M10.3 -2.9 L12.6 -3.4 M10.3 -2.6 L12.6 -2.4" stroke="var(--cat-whisker)" stroke-width=".2" stroke-linecap="round"/>
+              <path class="firelit" d="M9.7 -5.8 A2.9 2.9 0 0 1 10.6 -3" fill="none" stroke="#ffb066" stroke-width=".55" stroke-linecap="round" opacity=".6"/>
+            </g>
+
+            <!-- ===== walking ===== -->
+            <g class="cat-walk">
+              <ellipse cx=".6" cy="-.1" rx="7" ry="1" fill="#000" opacity=".2" stroke="none"/>
+              <g class="cat-bob">
+                <g class="cat-tail up">
+                  <path d="M-5.6 -8.2 C -8.6 -10.8, -8.4 -15.2, -5.6 -15.8 C -4.9 -15.9, -4.8 -15.1, -5.4 -14.9 C -7.2 -14.2, -7.2 -11.2, -4.8 -9.2 Z" fill="url(#catFur)"/>
+                  <path d="M-7.6 -11.4 l1 .2 M-7.4 -13.6 l1 .5" stroke="var(--cat-stripe)" stroke-width=".5" stroke-linecap="round"/>
+                </g>
+                <!-- far legs (darker), then near legs -->
+                <g class="cat-leg lb"><line x1="-2.2" y1="-6" x2="-2.2" y2="-.5" stroke="var(--cat-shade)" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="-2" cy="-.4" rx=".85" ry=".45" fill="var(--cat-paw)" stroke-width=".2"/></g>
+                <g class="cat-leg lb"><line x1="4.6" y1="-6" x2="4.6" y2="-.5" stroke="var(--cat-shade)" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="4.8" cy="-.4" rx=".85" ry=".45" fill="var(--cat-paw)" stroke-width=".2"/></g>
+                <g class="cat-leg"><line x1="-4.2" y1="-6" x2="-4.2" y2="-.5" stroke="var(--cat-fur)" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="-4" cy="-.4" rx=".9" ry=".45" fill="var(--cat-paw)" stroke-width=".2"/></g>
+                <g class="cat-leg"><line x1="2.6" y1="-6" x2="2.6" y2="-.5" stroke="var(--cat-fur)" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="2.8" cy="-.4" rx=".9" ry=".45" fill="var(--cat-paw)" stroke-width=".2"/></g>
+                <ellipse cx="0" cy="-7.4" rx="6.4" ry="3.3" fill="url(#catFur)"/>
+                <path d="M-3.2 -5 C -.5 -4.2, 2 -4.3, 4.4 -5.2" fill="none" stroke="var(--cat-muzzle)" stroke-width=".6" opacity=".6" stroke-linecap="round"/>
+                <path d="M-3.6 -10.4 l.3 1.8 M-1.2 -10.7 l.2 1.9 M1.2 -10.6 l.1 1.8" stroke="var(--cat-stripe)" stroke-width=".65" stroke-linecap="round"/>
+                <path d="M4.8 -11.7 L5 -14.8 L7.1 -12.5 Z M7.7 -12.5 L9.5 -14.6 L9.7 -11.2 Z" fill="url(#catFur)"/>
+                <path d="M5.4 -12.2 L5.5 -13.8 L6.6 -12.6 Z M8.2 -12.4 L9.2 -13.6 L9.3 -11.8 Z" fill="var(--cat-ear)" stroke="none"/>
+                <circle cx="7" cy="-10" r="3.1" fill="url(#catFur)"/>
+                <path d="M6.2 -12.7 v1 M7 -12.9 v1.2 M7.8 -12.7 v1" stroke="var(--cat-stripe)" stroke-width=".4" stroke-linecap="round"/>
+                <ellipse cx="7.9" cy="-8.9" rx="1.45" ry="1" fill="var(--cat-muzzle)" stroke="none"/>
+                <ellipse cx="6.3" cy="-10.3" rx=".62" ry=".8" fill="var(--cat-eye)" stroke="none"/>
+                <ellipse cx="8.5" cy="-10.3" rx=".62" ry=".8" fill="var(--cat-eye)" stroke="none"/>
+                <ellipse cx="6.4" cy="-10.3" rx=".18" ry=".65" fill="#120f14" stroke="none"/>
+                <ellipse cx="8.6" cy="-10.3" rx=".18" ry=".65" fill="#120f14" stroke="none"/>
+                <circle cx="6.5" cy="-10.6" r=".17" fill="#fff" stroke="none"/><circle cx="8.7" cy="-10.6" r=".17" fill="#fff" stroke="none"/>
+                <path d="M8.8 -9.4 L9.4 -9.4 L9.1 -9 Z" fill="var(--cat-nose)" stroke="none"/>
+                <path d="M9.3 -8.9 L11.6 -9.4 M9.3 -8.6 L11.6 -8.4" stroke="var(--cat-whisker)" stroke-width=".2" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- ===== sitting, watching the fire ===== -->
+            <g class="cat-sit">
+              <ellipse cx="-.6" cy="-.1" rx="6.6" ry="1.1" fill="#000" opacity=".22" stroke="none"/>
+              <g class="cat-tail">
+                <path d="M-3.4 -.2 C -7.6 .6, -10 -1.6, -8.6 -4.8 C -8.2 -5.6, -7.2 -5.6, -7.4 -4.6 C -8.2 -2.2, -6.6 -1.2, -3.2 -1.6 Z" fill="url(#catFur)"/>
+                <path d="M-6.2 -.2 l.3 -1.2 M-8.1 -1.4 l1 -.5 M-8.5 -3.4 l1.1 .2" stroke="var(--cat-stripe)" stroke-width=".5" stroke-linecap="round"/>
+              </g>
+              <path d="M-4.4 0 C -5.6 -4.6, -4.2 -10, .2 -11.2 C 3.4 -10.6, 4.6 -6, 3.8 0 Z" fill="url(#catFur)"/>
+              <path d="M-4.2 -.2 C -5.4 -3.4, -3.6 -6.2, -.8 -5.6 C .8 -4.6, .6 -1.4, -.4 -.2 Z" fill="url(#catFur)" stroke="var(--cat-shade)"/>
+              <path d="M-3.6 -7.6 q1.4 .4 2 1.6 M-4.3 -9.4 q1.3 .5 1.8 1.6 M-2.2 -10 q1 .6 1.3 1.6" fill="none" stroke="var(--cat-stripe)" stroke-width=".6" stroke-linecap="round"/>
+              <path d="M1.6 -9.8 C 3.2 -8, 3.5 -4, 2.7 -1.4 C 1.6 -3.6, 1 -6.6, 1.6 -9.8 Z" fill="var(--cat-muzzle)" stroke="none" opacity=".9"/>
+              <rect x="1" y="-4.4" width="1.4" height="4.2" rx=".6" fill="url(#catFur)"/>
+              <rect x="2.7" y="-4.4" width="1.4" height="4.2" rx=".6" fill="url(#catFur)"/>
+              <ellipse cx="1.8" cy="-.35" rx=".95" ry=".5" fill="var(--cat-paw)" stroke-width=".25"/>
+              <ellipse cx="3.5" cy="-.35" rx=".95" ry=".5" fill="var(--cat-paw)" stroke-width=".25"/>
+              <path class="firelit" d="M3.6 -9 C 4.6 -6, 4.6 -3, 3.9 -.5" fill="none" stroke="#ffb066" stroke-width=".6" stroke-linecap="round" opacity=".55"/>
+              <g class="cat-head">
+                <path d="M-1.7 -15.3 L-1.5 -19.2 L1 -16.6 Z M2.2 -16.6 L4.5 -19.2 L4.7 -15.1 Z" fill="url(#catFur)"/>
+                <path d="M-1.1 -16 L-1 -18 L.3 -16.7 Z M2.9 -16.7 L4.1 -18 L4.2 -15.9 Z" fill="var(--cat-ear)" stroke="none"/>
+                <circle cx="1.4" cy="-13.4" r="3.8" fill="url(#catFur)"/>
+                <path d="M.6 -16.7 v1.3 M1.4 -17 v1.5 M2.2 -16.7 v1.3" stroke="var(--cat-stripe)" stroke-width=".45" stroke-linecap="round"/>
+                <ellipse cx="1.4" cy="-12" rx="1.75" ry="1.15" fill="var(--cat-muzzle)" stroke="none"/>
+                <g class="cat-eyes">
+                  <ellipse cx="-.1" cy="-13.9" rx=".85" ry="1.05" fill="var(--cat-eye)" stroke="none"/>
+                  <ellipse cx="2.9" cy="-13.9" rx=".85" ry="1.05" fill="var(--cat-eye)" stroke="none"/>
+                  <ellipse cx="-.1" cy="-13.9" rx=".22" ry=".85" fill="#120f14" stroke="none"/>
+                  <ellipse cx="2.9" cy="-13.9" rx=".22" ry=".85" fill="#120f14" stroke="none"/>
+                  <circle cx=".12" cy="-14.3" r=".2" fill="#fff" stroke="none"/><circle cx="3.12" cy="-14.3" r=".2" fill="#fff" stroke="none"/>
+                </g>
+                <path d="M1.1 -12.75 L1.7 -12.75 L1.4 -12.35 Z" fill="var(--cat-nose)" stroke="none"/>
+                <path d="M1.4 -12.35 v.4 M1.4 -11.95 q-.5 .4 -.9 .1 M1.4 -11.95 q.5 .4 .9 .1" fill="none" stroke="var(--cat-detail)" stroke-width=".28" stroke-linecap="round"/>
+                <path d="M.1 -12.1 L-3 -12.7 M.1 -11.8 L-3 -11.5 M2.7 -12.1 L5.8 -12.7 M2.7 -11.8 L5.8 -11.5" stroke="var(--cat-whisker)" stroke-width=".2" stroke-linecap="round"/>
+                <g class="cat-yawn">
+                  <ellipse cx="1.4" cy="-11.4" rx=".95" ry="1.15" fill="#c9566e" stroke="none"/>
+                  <ellipse cx="1.4" cy="-10.8" rx=".55" ry=".4" fill="#f29bb0" stroke="none"/>
+                </g>
+                <path class="firelit" d="M4.6 -15.6 A3.8 3.8 0 0 1 5.1 -11.6" fill="none" stroke="#ffb066" stroke-width=".55" stroke-linecap="round" opacity=".55"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <!-- 9. finish rewards: one shows when a task is done (svg class "show-potion" etc.) -->
+    <g transform="translate(67 28) scale(1.35)">
+      <!-- sparkle burst out of the brew -->
+      <g class="reward-burst-wrap" transform="translate(0 20)">
+        <circle class="reward-ring" r="2.5" fill="none" stroke="var(--b-glow)" stroke-width="1"/>
+        <use href="#spark" class="burst bs1" fill="var(--b-light)"/>
+        <use href="#spark" class="burst bs2" fill="#ffd98a"/>
+        <use href="#spark" class="burst bs3" fill="var(--b-light)"/>
+        <use href="#spark" class="burst bs4" fill="#ffd98a"/>
+        <use href="#spark" class="burst bs5" fill="var(--b-light)"/>
+        <use href="#spark" class="burst bs6" fill="#ffd98a"/>
+      </g>
+
+      <g class="reward-rise"><g class="reward-bob">
+        <!-- 🧪 potion bottle (files made or changed) -->
+        <g class="reward reward-potion">
+          <circle r="9" fill="#e45ca0" opacity=".18"/>
+          <rect x="-2" y="-7" width="4" height="5" fill="#dfeaf5" fill-opacity=".5" stroke="#9fb4c8" stroke-width=".6"/>
+          <rect x="-2.7" y="-9.6" width="5.4" height="3" rx=".9" fill="#b98552" stroke="#7a5532" stroke-width=".4"/>
+          <circle cy="3" r="6" fill="#dfeaf5" fill-opacity=".35" stroke="#9fb4c8" stroke-width=".7"/>
+          <path d="M-5.4 2.2 A5.45 5.45 0 0 0 5.4 2.2 Z" fill="#e45ca0"/>
+          <ellipse cy="2.2" rx="5.4" ry="1" fill="#ff8cc6"/>
+          <circle cx="-1.5" cy="5" r=".7" fill="#ffd0e8"/><circle cx="1.8" cy="4" r=".5" fill="#ffd0e8"/>
+          <ellipse cx="-3" cy=".6" rx="1" ry="2" fill="#fff" opacity=".6" transform="rotate(25 -3 .6)"/>
+        </g>
+        <!-- ✨ spell star (commands run) -->
+        <g class="reward reward-spell">
+          <circle r="9" fill="var(--magic)" opacity=".25"/>
+          <path d="M-8 8 C -4 4, 2 7, 3 3" fill="none" stroke="var(--magic)" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+          <path d="M0 -7 L1.76 -2.43 L6.66 -2.16 L2.85 .93 L4.11 5.66 L0 3 L-4.11 5.66 L-2.85 .93 L-6.66 -2.16 L-1.76 -2.43 Z"
+                fill="#ffd84d" stroke="#f0a800" stroke-width=".6" stroke-linejoin="round"/>
+          <path d="M-1 -3.5 L0 -5.5" stroke="#fff6c8" stroke-width=".8" stroke-linecap="round"/>
+          <use href="#spark" x="7" y="-6" fill="#fff6c8" transform="translate(7 -6) scale(.5) translate(-7 6)"/>
+        </g>
+        <!-- 📜 scroll (reading / research) -->
+        <g class="reward reward-scroll">
+          <circle r="9" fill="#f3e2b8" opacity=".25"/>
+          <rect x="-6" y="-5" width="12" height="10" fill="#f3e2b8" stroke="#c9a66b" stroke-width=".5"/>
+          <rect x="-8" y="-5.6" width="2.4" height="11.2" rx="1.2" fill="#e6cf98" stroke="#b08a55" stroke-width=".5"/>
+          <rect x="5.6" y="-5.6" width="2.4" height="11.2" rx="1.2" fill="#e6cf98" stroke="#b08a55" stroke-width=".5"/>
+          <path d="M-4 -2.5 H3.5 M-4 -.5 H2.5 M-4 1.5 H3.5" stroke="#b08a55" stroke-width=".5" stroke-linecap="round"/>
+          <rect x="-.9" y="-5" width="1.8" height="10" fill="#d2483f" opacity=".9"/>
+          <path d="M0 3 L-2.2 6.2 M0 3 L2.2 6.2" stroke="#d2483f" stroke-width="1" stroke-linecap="round"/>
+        </g>
+        <!-- 💗 little heart (just chatting) -->
+        <g class="reward reward-heart">
+          <circle r="8" fill="#ff8fb1" opacity=".22"/>
+          <path d="M0 5.8 C -7.8 .6, -7.8 -5.8, -3.4 -5.8 C -1.6 -5.8, -.4 -4.7, 0 -3.4 C .4 -4.7, 1.6 -5.8, 3.4 -5.8 C 7.8 -5.8, 7.8 .6, 0 5.8 Z"
+                fill="#ff7aa5" stroke="#e05587" stroke-width=".5"/>
+          <ellipse cx="-3" cy="-3" rx="1.2" ry=".8" fill="#fff" opacity=".7" transform="rotate(-30 -3 -3)"/>
+        </g>
+      </g></g>
+
+      <!-- the "pop!" when you pop a reward (svg class "popped") -->
+      <g class="pop-burst">
+        <circle class="pop-ring" r="3" fill="none" stroke="#fff6dc" stroke-width=".8"/>
+        <use href="#spark" class="pb pb1" fill="#ffd98a"/><use href="#spark" class="pb pb2" fill="var(--magic)"/>
+        <use href="#spark" class="pb pb3" fill="#ff8fb1"/><use href="#spark" class="pb pb4" fill="#6fe3d6"/>
+        <use href="#spark" class="pb pb5" fill="#ffd98a"/><use href="#spark" class="pb pb6" fill="var(--magic)"/>
+        <use href="#spark" class="pb pb7" fill="#ff8fb1"/><use href="#spark" class="pb pb8" fill="#6fe3d6"/>
+      </g>
+
+      <!-- 💨 fizzle (task failed): grey puffs drift up and fade -->
+      <g class="reward reward-fizzle" transform="translate(0 20)">
+        <circle class="puff p1" cx="-3" r="3.2" fill="#8d8a93"/>
+        <circle class="puff p2" cx="3" r="2.6" fill="#a19ea8"/>
+        <circle class="puff p3" cx="0" r="2.2" fill="#77747d"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="label">Brewing<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
+</div>
+
+<!-- Small "real spinner size" previews -->
+<div class="sizes">
+  <div class="chip"><div class="mini" data-size="48"></div>Brewing… <small>48px</small></div>
+  <div class="chip"><div class="mini" data-size="64"></div>Brewing… <small>64px</small></div>
+</div>
+
+<script>
+  // Copy the big cauldron into the small preview boxes
+  const big = document.getElementById('claudron');
+  document.querySelectorAll('.mini').forEach(box => {
+    const copy = big.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.setAttribute('viewBox', '10 6 100 118');   // just the cauldron, no room
+    copy.classList.add('no-scene');
+    copy.setAttribute('width', box.dataset.size);
+    copy.setAttribute('height', box.dataset.size);
+    box.appendChild(copy);
+  });
+
+  // Brewing / Ready toggle (the mod switches between these automatically)
+  const modeBtn = document.getElementById('mode');
+  modeBtn.addEventListener('click', () => {
+    const resting = !big.classList.contains('resting');
+    document.querySelectorAll('svg').forEach(s => s.classList.toggle('resting', resting));
+    modeBtn.textContent = 'Mode: ' + (resting ? 'ready' : 'brewing');
+    document.querySelector('.label').innerHTML = resting
+      ? 'Ready'
+      : 'Brewing<span class="dots"><span>.</span><span>.</span><span>.</span></span>';
+  });
+
+  // Brew color preview: orange → purple → green → red
+  const brews = ['orange', 'purple', 'green', 'red'];
+  let b = 0;
+  const brewBtn = document.getElementById('brew');
+  brewBtn.addEventListener('click', () => {
+    b = (b + 1) % brews.length;
+    document.querySelectorAll('svg').forEach(s => {
+      brews.forEach(n => s.classList.remove('brew-' + n));
+      if (brews[b] !== 'orange') s.classList.add('brew-' + brews[b]);
+    });
+    brewBtn.textContent = 'Brew: ' + brews[b];
+  });
+
+  // Finish-reward preview: shows Ready mode with each reward and plays its chime
+  // (the sounds live in mod/sounds/, made by tools/make_chimes.py)
+  const rewards = ['none', 'potion', 'spell', 'scroll', 'heart', 'fizzle'];
+  let rw = 0;
+  const rewardBtn = document.getElementById('reward');
+  rewardBtn.addEventListener('click', () => {
+    rw = (rw + 1) % rewards.length;
+    const kind = rewards[rw];
+    document.querySelectorAll('svg').forEach(s => {
+      rewards.forEach(k => s.classList.remove('show-' + k));
+      ['purple', 'green', 'red'].forEach(n => s.classList.remove('brew-' + n));
+      if (kind !== 'none') {
+        s.classList.add('resting', kind === 'fizzle' ? 'brew-red' : 'brew-green');
+        s.classList.remove('popped');
+        void s.getBoundingClientRect();        // restart the animations from the top
+        s.classList.add('show-' + kind);
+      }
+    });
+    rewardBtn.textContent = 'Reward: ' + kind;
+    if (kind !== 'none') { new Audio('mod/sounds/' + kind + '.wav').play().catch(() => {}); }  // quiet if the chimes aren't there
+  });
+
+  // Pop the floating reward (in the app, this is the "✨ Pop it" button under the drawing)
+  document.getElementById('pop').addEventListener('click', () => {
+    if (!rewards.slice(1, 5).some(k => big.classList.contains('show-' + k))) return;
+    document.querySelectorAll('svg').forEach(s => s.classList.add('popped'));
+    new Audio('mod/sounds/pop.wav').play().catch(() => {});
+  });
+
+  // Show/hide the witch's-study room (kept here for later; not used in the panel mod)
+  const sceneBtn = document.getElementById('scene');
+  sceneBtn.addEventListener('click', () => {
+    const show = big.classList.contains('no-scene');
+    big.classList.toggle('no-scene', !show);
+    big.setAttribute('viewBox', show ? '0 -40 120 170' : '10 6 100 118');
+    sceneBtn.textContent = 'Room: ' + (show ? 'shown' : 'hidden');
+  });
+
+  // Light / dark / auto toggle
+  const btn = document.getElementById('theme');
+  const modes = ['auto', 'light', 'dark'];
+  let i = 0;
+  btn.addEventListener('click', () => {
+    i = (i + 1) % modes.length;
+    const m = modes[i];
+    if (m === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', m);
+    btn.textContent = 'Theme: ' + m;
+  });
+
+  // ---- Render mode (for making promo images/GIFs; normal visits are unaffected) ----
+  // index.html?render&theme=dark&brew=purple&resting=1&t=1234&critter=12000&w=360&bg=1
+  //   freezes the animation at t ms (the critter at its own time), hides everything else.
+  const q = new URLSearchParams(location.search);
+  if (q.has('render')) {
+    document.querySelectorAll('button, .label, .sizes').forEach(el => el.style.display = 'none');
+    if (q.get('theme')) document.documentElement.setAttribute('data-theme', q.get('theme'));
+    document.body.style.cssText += ';display:block;padding:0;margin:0;min-height:0;overflow:hidden;';
+    document.querySelector('.hero').style.cssText = 'display:block;margin:0;padding:0;';
+    big.style.display = 'block';
+    if (q.get('bg') === '0') document.body.style.background = 'transparent';
+    big.style.width = (q.get('w') || 360) + 'px';
+    big.style.height = 'auto';
+    if (q.get('brew') && q.get('brew') !== 'orange') big.classList.add('brew-' + q.get('brew'));
+    if (q.get('resting') === '1') big.classList.add('resting');
+    const t = +(q.get('t') || 0), critterT = +(q.has('critter') ? q.get('critter') : t);
+    const critterBits = ['claude', 'eyes', 'zap', 'wand', 'ingr', 'toss', 'splash', 'drop'];
+    big.getAnimations({ subtree: true }).forEach(a => {
+      a.pause();
+      const el = a.effect && a.effect.target;
+      const isCritter = el && critterBits.some(c => el.classList && el.classList.contains(c));
+      a.currentTime = isCritter ? critterT : t;
+    });
+  }
+</script>
+</body>
+</html>
