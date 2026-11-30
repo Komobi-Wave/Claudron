@@ -13,7 +13,12 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
     --muted: #8a7f78;
     --pot-line: #1c1a20;   /* outline around the pot */
     --magic: #8b6cf0;      /* sparkles + orbit ring */
-    --glyph: #c4622f;      /* floating code symbols */
+    --glyph: #a3461a;      /* floating code symbols (deeper so they read on the cream page) */
+    --glyph-halo: #fff7ec; /* thin outline so the symbols also read over the dark rim */
+    /* winter (December): snow on the rim + falling flakes */
+    --snow: #ffffff; --snow-shade: #c3d1e3; --flake: #8fa8c8; --ice: #e4f1ff;
+    --steam: #ffffff; --scarf: #2f7f62; --scarf-stripe: #f6ecd6;
+    --hat: #9b1c2c; --hat-shade: #6c1220; --hat-sheen: #c8404e; --fur: #ece6dc; --fur-shade: #b9ad9f;
     --card: #ffffff;
     --card-line: #ebe4dc;
     /* the witch's study background (daytime) */
@@ -28,7 +33,10 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #1a1820; --text: #eee7e1; --muted: #9d948d;
-      --pot-line: #6e6680; --magic: #b9a6ff; --glyph: #ffb27a;
+      --pot-line: #6e6680; --magic: #b9a6ff; --glyph: #ffb27a; --glyph-halo: #1a1820;
+      --snow: #eef3fb; --snow-shade: #8e9cb6; --flake: #dfe8f6; --ice: #cfe4fb;
+      --steam: #e9e4f5; --scarf: #3a9a77; --scarf-stripe: #f6ecd6;
+      --hat: #a8222f; --hat-shade: #701423; --hat-sheen: #d14d5a; --fur: #ebe5dc; --fur-shade: #a99d90;
       --card: #23202b; --card-line: #34303e;
       --wall: #26222f; --stone: #2f2a3a; --floor: #3b2f2b; --floor-line: #2b2220;
       --wood: #5c3f2c; --wood-dark: #43301f; --frame: #4d3626;
@@ -126,14 +134,15 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
   /* up/down runs "back then front" so the circle goes clockwise, same as the swirl */
   @keyframes ly { from { transform: translateY(2.6px); } to { transform: translateY(-2.6px); } }
 
-  /* sparkles twinkle */
-  .tw { transform-box: fill-box; transform-origin: center; animation: twinkle 1.6s ease-in-out infinite; }
-  .tw.d1 { animation-delay: -.5s; } .tw.d2 { animation-delay: -1s; } .tw.d3 { animation-delay: -1.3s; }
+  /* sparkles twinkle gently in place around the top of the ladle (they used to ride on the
+     ladle and swing with every stir, which looked jittery) */
+  .tw { transform-box: fill-box; transform-origin: center; animation: twinkle 3.2s ease-in-out infinite; }
+  .tw.d1 { animation-delay: -.8s; } .tw.d2 { animation-delay: -1.6s; } .tw.d3 { animation-delay: -2.4s; }
   @keyframes twinkle {
     0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
     50%      { transform: scale(1) rotate(45deg); opacity: 1; }
   }
-  .aura { transform-box: fill-box; transform-origin: center; animation: aura 2s ease-in-out infinite; }
+  .aura { transform-box: fill-box; transform-origin: center; animation: aura 3s ease-in-out infinite; }
   @keyframes aura { 0%, 100% { transform: scale(.7); opacity: .15; } 50% { transform: scale(1.15); opacity: .4; } }
 
   /* dotted orbit ring slides around the pot */
@@ -175,7 +184,51 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
     70%  { opacity: .9; }
     100% { transform: translateY(-34px) scale(1); opacity: 0; }
   }
-  .glyph { font: 700 6px ui-monospace, Menlo, monospace; fill: var(--glyph); }
+  .glyph { font: 700 6.5px ui-monospace, Menlo, monospace; fill: var(--glyph);
+           stroke: var(--glyph-halo); stroke-width: .7px; stroke-linejoin: round; paint-order: stroke; }
+
+  /* ---- Winter (December): snow on the rim and handles, a few flakes drifting down ----
+     The mod adds class "winter" to the drawing during December. All flakes share one
+     40-second clock (--sync, set by the mod) so a redraw never makes them jump. */
+  .snow, .flakes, .winter-only { display: none; }
+  .winter .snow, .winter .flakes, .winter .winter-only { display: inline; }
+  .winter .not-winter { display: none; }
+  /* the scarf's loose end flutters a little */
+  .scarf-end { transform-box: fill-box; transform-origin: 50% 0%; animation: flutter 2s ease-in-out infinite alternate; }
+  @keyframes flutter { from { transform: rotate(-6deg); } to { transform: rotate(9deg); } }
+  /* steam curls: each puff rises and fades over 6 seconds of a 40-second loop; --o is
+     40s minus the moment in the loop it starts (all year, not just in December) */
+  .wisp { animation: wisp 40s ease-out infinite; opacity: 0; }
+  @keyframes wisp {
+    0%           { transform: translateY(4px);  opacity: 0; }
+    3.5%         { opacity: .5; }
+    15%, 100%    { transform: translateY(-10px); opacity: 0; }
+  }
+  /* a firelit glint winks at the tip of the longest icicles now and then */
+  .glint { transform-box: fill-box; transform-origin: center; animation: glint 5s ease-in-out infinite; opacity: 0; }
+  @keyframes glint { 0%, 70%, 100% { transform: scale(0); opacity: 0; } 80% { transform: scale(1) rotate(45deg); opacity: 1; } 90% { transform: scale(.2); opacity: 0; } }
+  /* the Santa beanie's pom-pom bobs gently */
+  .pom-bob { animation: pombob 2s ease-in-out infinite alternate; }
+  @keyframes pombob { from { transform: translateY(0); } to { transform: translateY(.7px); } }
+  /* the snowball hisses as it lands: a puff of steam (timed with the critter's toss) */
+  .hiss { transform-box: fill-box; transform-origin: center; animation: hiss 30s ease-out infinite; opacity: 0; }
+  .hiss.h2 { animation-name: hiss2; } .hiss.h3 { animation-name: hiss3; }
+  @keyframes hiss  { 0%, 44.3% { transform: translate(0, 0) scale(.3); opacity: 0; } 44.7% { opacity: .8; } 50%, 100% { transform: translate(0, -9px) scale(1.6); opacity: 0; } }
+  @keyframes hiss2 { 0%, 44.5% { transform: translate(0, 0) scale(.3); opacity: 0; } 45% { opacity: .7; } 49.5%, 100% { transform: translate(-3px, -7px) scale(1.5); opacity: 0; } }
+  @keyframes hiss3 { 0%, 44.5% { transform: translate(0, 0) scale(.3); opacity: 0; } 45% { opacity: .7; } 49.5%, 100% { transform: translate(3px, -8px) scale(1.4); opacity: 0; } }
+  .fall { animation: fall 10s linear infinite; animation-delay: calc(var(--sync, 0ms) - var(--o, 0s)); opacity: 0; }
+  .sway { transform-box: fill-box; transform-origin: center;
+          animation: sway 4s ease-in-out infinite alternate; animation-delay: calc(var(--sync, 0ms) - var(--o, 0s)); }
+  @keyframes fall {
+    0%   { transform: translateY(0);    opacity: 0; }
+    12%  { opacity: .95; }
+    75%  { opacity: .85; }
+    100% { transform: translateY(78px); opacity: 0; }
+  }
+  @keyframes sway {
+    from { transform: translateX(-2.2px) rotate(-25deg); }
+    to   { transform: translateX(2.2px)  rotate(25deg); }
+  }
 
   /* ---- The Claude critter: a 30-second routine in three acts ----
      act 1 (0-19%):   pops up, leans in to look, zaps the ladle with its wand, ducks down
@@ -239,25 +292,34 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
   @keyframes wandshow { 0% { opacity: 1; } 35.5% { opacity: 0; } 49% { opacity: 1; } }
   .ingr { animation: ingrshow 30s steps(1) infinite; opacity: 0; }
   @keyframes ingrshow { 0% { opacity: 0; } 35.5% { opacity: 1; } 42.5% { opacity: 0; } }
-  .toss { animation: toss 30s linear infinite; opacity: 0; }
+  /* Anything the critter throws goes inside .toss: it flies on a real arc (a parabola: it
+     slows as it rises and speeds up as it falls) in about half a second, tumbling as it goes.
+     The splash, drops and steam puff below are timed to the moment it lands (44.3%). */
+  .toss { transform-box: fill-box; transform-origin: center; animation: toss 30s linear infinite; opacity: 0; }
   @keyframes toss {
-    0%, 42.4%  { transform: translate(0, 0); opacity: 0; }
-    42.5%      { transform: translate(0, 0); opacity: 1; }
-    44%        { transform: translate(-5px, -6px); opacity: 1; }
-    46%        { transform: translate(-11px, 19px); opacity: 1; }
-    46.1%, 100% { transform: translate(-11px, 19px); opacity: 0; }
+    0%, 42.4%  { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+    42.50%  { transform: translate(-0.00px, 0.00px) rotate(-0deg); opacity: 1; }
+    42.73%  { transform: translate(-1.38px, -3.70px) rotate(-38deg); opacity: 1; }
+    42.95%  { transform: translate(-2.75px, -5.66px) rotate(-75deg); opacity: 1; }
+    43.17%  { transform: translate(-4.12px, -5.88px) rotate(-112deg); opacity: 1; }
+    43.40%  { transform: translate(-5.50px, -4.38px) rotate(-150deg); opacity: 1; }
+    43.62%  { transform: translate(-6.88px, -1.13px) rotate(-188deg); opacity: 1; }
+    43.85%  { transform: translate(-8.25px, 3.84px) rotate(-225deg); opacity: 1; }
+    44.07%  { transform: translate(-9.62px, 10.55px) rotate(-262deg); opacity: 1; }
+    44.30%  { transform: translate(-11.00px, 19.00px) rotate(-300deg); opacity: 1; }
+    44.31%, 100% { transform: translate(-11px, 19px) rotate(-300deg); opacity: 0; }
   }
   .splash { transform-box: fill-box; transform-origin: center; animation: splash 30s ease-out infinite; opacity: 0; }
   @keyframes splash {
-    0%, 46%  { transform: scale(.2); opacity: 0; }
-    46.3%    { transform: scale(.4); opacity: 1; }
-    51%      { transform: scale(2.4); opacity: 0; }
+    0%, 44.3%  { transform: scale(.2); opacity: 0; }
+    44.5%      { transform: scale(.5); opacity: 1; }
+    49%        { transform: scale(2.4); opacity: 0; }
     100%     { opacity: 0; }
   }
   .drop { animation: drop 30s ease-out infinite; opacity: 0; }
   .drop.d2 { animation-name: drop2; }
-  @keyframes drop  { 0%, 46% { transform: translate(0, 0); opacity: 0; } 46.3% { opacity: 1; } 48.5% { transform: translate(-2px, -6px); opacity: 1; } 50%, 100% { transform: translate(-3px, -2px); opacity: 0; } }
-  @keyframes drop2 { 0%, 46% { transform: translate(0, 0); opacity: 0; } 46.3% { opacity: 1; } 48.5% { transform: translate(2px, -5px); opacity: 1; } 50%, 100% { transform: translate(3px, -1px); opacity: 0; } }
+  @keyframes drop  { 0%, 44.3% { transform: translate(0, 0); opacity: 0; } 44.5% { opacity: 1; } 45.6% { transform: translate(-2px, -6px); opacity: 1; } 46.8%, 100% { transform: translate(-3px, -1px); opacity: 0; } }
+  @keyframes drop2 { 0%, 44.3% { transform: translate(0, 0); opacity: 0; } 44.5% { opacity: 1; } 45.5% { transform: translate(2px, -5px); opacity: 1; } 46.6%, 100% { transform: translate(3px, 0); opacity: 0; } }
   /* resting: the critter dozes on the rim with little z's floating up */
   .zzz { display: none; }
   .resting .zzz { display: inline; }
@@ -388,9 +450,17 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
   .pb4 { --dx: 11px;  --dy: 11px; }  .pb5 { --dx: 0px;   --dy: 16px; }  .pb6 { --dx: -11px; --dy: 11px; }
   .pb7 { --dx: -16px; --dy: 0px; }   .pb8 { --dx: -11px; --dy: -11px; }
 
+  /* Steam, scarf, pom-pom and icicle glints share one 40-second clock (--sync, set by the mod;
+     each of their durations divides into 40s) so a redraw never makes anything jump; --o
+     staggers them. This rule must come after their own animation rules, or those reset it. */
+  .scarf-end, .wisp, .glint, .pom-bob {
+    animation-delay: calc(var(--sync, 0ms) - var(--o, 0s)); }
+
   /* People who turn on "reduce motion" in their system settings get a calmer version */
   @media (prefers-reduced-motion: reduce) {
-    .rise, .pop, .zap, .tw { animation: none; opacity: 0; }
+    .rise, .pop, .zap, .tw, .fall, .wisp, .hiss, .glint { animation: none; opacity: 0; }
+    .pom-bob { animation: none; }
+    .scarf-end { animation: none; }
     .swirl { animation-duration: 8s; }
     .ladle-x, .ladle-y { animation-duration: 4s; }
   }
@@ -449,6 +519,32 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
       <clipPath id="liquidClip"><ellipse cx="60" cy="55.5" rx="33" ry="6.5"/></clipPath>
       <!-- Claude is only visible above the rim line -->
       <clipPath id="peekClip"><rect x="0" y="0" width="120" height="54"/></clipPath>
+      <!-- winter: snow drifts are bright on top, blue-shadowed underneath -->
+      <linearGradient id="driftGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" style="stop-color:var(--snow)"/>
+        <stop offset="60%" style="stop-color:var(--snow)"/>
+        <stop offset="100%" style="stop-color:var(--snow-shade)"/>
+      </linearGradient>
+      <!-- winter: orange firelight on the sides of the drifts that face the fire -->
+      <radialGradient id="driftFireL" gradientUnits="userSpaceOnUse" cx="46" cy="117" r="24">
+        <stop offset="0%" stop-color="#ff9446" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="#ff9a4a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="driftFireR" gradientUnits="userSpaceOnUse" cx="74" cy="117" r="24">
+        <stop offset="0%" stop-color="#ff9446" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="#ff9a4a" stop-opacity="0"/>
+      </radialGradient>
+      <!-- winter: icicles are solid ice at the top, clearer toward the tip -->
+      <linearGradient id="iceGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" style="stop-color:var(--ice)" stop-opacity=".95"/>
+        <stop offset="100%" style="stop-color:var(--ice)" stop-opacity=".45"/>
+      </linearGradient>
+      <!-- a little six-armed snowflake (winter) -->
+      <g id="flake" stroke="var(--flake)" stroke-width=".42" stroke-linecap="round">
+        <line x1="0" y1="-1.3" x2="0" y2="1.3"/>
+        <line x1="-1.13" y1="-.65" x2="1.13" y2=".65"/>
+        <line x1="-1.13" y1=".65" x2="1.13" y2="-.65"/>
+      </g>
       <!-- a 4-pointed sparkle we reuse in several places -->
       <path id="spark" d="M0 -3 Q0.6 -0.6 3 0 Q0.6 0.6 0 3 Q-0.6 0.6 -3 0 Q-0.6 -0.6 0 -3Z"/>
       <!-- fire pieces -->
@@ -468,6 +564,52 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
 
     <!-- 1. soft glow -->
     <ellipse class="glow" cx="60" cy="50" rx="50" ry="30" fill="url(#glowGrad)"/>
+
+    <!-- 1b. winter: a few snowflakes drifting down (only in December, svg class "winter") -->
+    <g class="flakes">
+      <g class="fall" style="--o:0.0s"><g class="sway" style="--o:0.0s"><use href="#flake" transform="translate(15 6) scale(1.0)"/></g></g>
+      <g class="fall" style="--o:3.7s"><g class="sway" style="--o:3.7s"><circle cx="27" cy="2" r="0.75" fill="var(--flake)"/></g></g>
+      <g class="fall" style="--o:7.1s"><g class="sway" style="--o:7.1s"><use href="#flake" transform="translate(38 4) scale(0.8)"/></g></g>
+      <g class="fall" style="--o:1.8s"><g class="sway" style="--o:1.8s"><circle cx="82" cy="3" r="0.68" fill="var(--flake)"/></g></g>
+      <g class="fall" style="--o:5.4s"><g class="sway" style="--o:5.4s"><use href="#flake" transform="translate(93 5) scale(1.1)"/></g></g>
+      <g class="fall" style="--o:8.6s"><g class="sway" style="--o:8.6s"><circle cx="105" cy="2" r="0.75" fill="var(--flake)"/></g></g>
+      <g class="fall" style="--o:6.2s"><g class="sway" style="--o:6.2s"><circle cx="21" cy="0" r="0.60" fill="var(--flake)"/></g></g>
+      <g class="fall" style="--o:2.9s"><g class="sway" style="--o:2.9s"><use href="#flake" transform="translate(99 0) scale(0.75)"/></g></g>
+      <g class="fall" style="--o:4.6s"><g class="sway" style="--o:4.6s"><circle cx="64" cy="-2" r="0.60" fill="var(--flake)"/></g></g>
+    </g>
+
+    <!-- 1c. winter: deep snow drifts either side of the fire (drawn behind the logs),
+         warmed orange on the sides facing the flames -->
+    <g class="snow">
+      <!-- left drift: a tall back mound, a lower front mound -->
+      <path d="M11 122 C 11.5 113.5, 17 108.6, 22.5 110.6 C 25.5 106.8, 32.5 107.6, 35.5 112.4 C 39.5 111.6, 44.5 114.6, 46 122 Z"
+            fill="url(#driftGrad)" stroke="var(--snow-shade)" stroke-width=".45"/>
+      <path class="firelight" d="M11 122 C 11.5 113.5, 17 108.6, 22.5 110.6 C 25.5 106.8, 32.5 107.6, 35.5 112.4 C 39.5 111.6, 44.5 114.6, 46 122 Z" fill="url(#driftFireL)"/>
+      <path d="M14 122 C 15.5 117.2, 21 115.4, 25.5 117 C 28.5 115.2, 34 115.8, 37 119 C 39.5 118.4, 42 119.6, 43 122 Z"
+            fill="url(#driftGrad)" stroke="var(--snow-shade)" stroke-width=".35"/>
+      <path class="firelight" d="M14 122 C 15.5 117.2, 21 115.4, 25.5 117 C 28.5 115.2, 34 115.8, 37 119 C 39.5 118.4, 42 119.6, 43 122 Z" fill="url(#driftFireL)"/>
+      <!-- wind-carved ridges and soft shadows -->
+      <g fill="none" stroke="var(--snow-shade)" stroke-width=".4" stroke-linecap="round">
+        <path d="M17 113.6 C 19.5 111.6, 22 111.4, 24 112.2"/> <path d="M27.5 110.6 C 30 109.6, 32.5 110.2, 34 111.6"/>
+        <path d="M19 119.6 C 21 118.4, 23.5 118.4, 25 119.2"/> <path d="M30 118.4 C 32 117.6, 34 117.9, 35.5 118.9"/>
+      </g>
+      <!-- right drift (a mirror image, shaped a little differently) -->
+      <path d="M109 122 C 108.5 114.5, 103.5 109.2, 98 111 C 95 107.4, 88 108.4, 85 113 C 81 112.2, 76 115, 74.5 122 Z"
+            fill="url(#driftGrad)" stroke="var(--snow-shade)" stroke-width=".45"/>
+      <path class="firelight" d="M109 122 C 108.5 114.5, 103.5 109.2, 98 111 C 95 107.4, 88 108.4, 85 113 C 81 112.2, 76 115, 74.5 122 Z" fill="url(#driftFireR)"/>
+      <path d="M106 122 C 104.5 117.6, 99.5 115.8, 95 117.4 C 92 115.6, 86.5 116.2, 83.5 119.2 C 81 118.6, 78.5 119.8, 77.5 122 Z"
+            fill="url(#driftGrad)" stroke="var(--snow-shade)" stroke-width=".35"/>
+      <path class="firelight" d="M106 122 C 104.5 117.6, 99.5 115.8, 95 117.4 C 92 115.6, 86.5 116.2, 83.5 119.2 C 81 118.6, 78.5 119.8, 77.5 122 Z" fill="url(#driftFireR)"/>
+      <g fill="none" stroke="var(--snow-shade)" stroke-width=".4" stroke-linecap="round">
+        <path d="M103.5 114 C 101 112, 98.5 111.8, 96.5 112.6"/> <path d="M92.5 111 C 90 110, 87.5 110.6, 86 112"/>
+        <path d="M101 119.8 C 99 118.6, 96.5 118.6, 95 119.4"/> <path d="M90 118.6 C 88 117.8, 86 118.1, 84.5 119.1"/>
+      </g>
+      <!-- tiny glints of ice crystals on the snow -->
+      <g fill="#ffffff">
+        <circle cx="20" cy="112.2" r=".35"/> <circle cx="31" cy="109.4" r=".3"/> <circle cx="23.5" cy="117.6" r=".3"/>
+        <circle cx="100" cy="112.6" r=".35"/> <circle cx="89" cy="109.8" r=".3"/> <circle cx="96.5" cy="117.9" r=".3"/>
+      </g>
+    </g>
 
     <!-- 2. fire: glowing ember bed, layered flames, rising sparks, charred logs -->
     <g transform="translate(60 114)">
@@ -515,14 +657,21 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
           <!-- wand (held in the left arm) + its spark -->
           <g class="wand">
             <line x1="-11" y1="38.5" x2="-19" y2="32" stroke="#3b2f5c" stroke-width="1.6" stroke-linecap="round"/>
-            <use href="#spark" class="wandtip" x="-20" y="31" fill="#ffd98a"/>
+            <g transform="translate(-20 31)"><use href="#spark" class="wandtip" fill="#ffd98a"/></g>
           </g>
           <circle class="zap" cx="-20" cy="31" r="1.4" fill="var(--magic)"/>
           <!-- act 2: a little red mushroom, held up before it's tossed in -->
           <g class="ingr">
-            <rect x="-15.2" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
-            <path d="M-18 34.4 C -18 30.6, -10 30.6, -10 34.4 Z" fill="#e0483c"/>
-            <circle cx="-15.8" cy="32.6" r=".55" fill="#fff"/><circle cx="-12.6" cy="33.1" r=".45" fill="#fff"/>
+            <g class="not-winter">
+              <rect x="-15.2" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
+              <path d="M-18 34.4 C -18 30.6, -10 30.6, -10 34.4 Z" fill="#e0483c"/>
+              <circle cx="-15.8" cy="32.6" r=".55" fill="#fff"/><circle cx="-12.6" cy="33.1" r=".45" fill="#fff"/>
+            </g>
+            <!-- December: a snowball instead -->
+            <g class="winter-only">
+              <circle cx="-14" cy="33.6" r="2.6" fill="var(--snow)" stroke="var(--snow-shade)" stroke-width=".4"/>
+              <path d="M-15.8 34.6 A2.1 2.1 0 0 0 -12 35.3" fill="none" stroke="var(--snow-shade)" stroke-width=".5" stroke-linecap="round"/>
+            </g>
           </g>
           <!-- resting: sleepy z's -->
           <g class="zzz" font-family="ui-rounded, system-ui, sans-serif" font-weight="700" fill="var(--magic)">
@@ -545,11 +694,53 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
             <rect x="-5.6" y="35" width="2.2" height="4" fill="#1d1712"/>
             <rect x="1.6"  y="35" width="2.2" height="4" fill="#1d1712"/>
           </g>
-          <!-- tiny tilted witch hat -->
-          <g transform="rotate(-10 0 32)">
+          <!-- December: a cozy knitted scarf, one end hanging down and fluttering -->
+          <g class="winter-only">
+            <g class="scarf-end">
+              <rect x="2.6" y="40.6" width="3.2" height="6.6" fill="var(--scarf)"/>
+              <rect x="2.6" y="42.6" width="3.2" height="1.1" fill="var(--scarf-stripe)"/>
+              <rect x="2.6" y="44.8" width="3.2" height="1.1" fill="var(--scarf-stripe)"/>
+              <path d="M2.8 47.2 v1.2 M4.2 47.2 v1.2 M5.6 47.2 v1.2" stroke="var(--scarf)" stroke-width=".55" stroke-linecap="round"/>
+            </g>
+            <rect x="-9.8" y="39.4" width="19.6" height="2.9" rx="1" fill="var(--scarf)"/>
+            <path d="M-7 39.4 v2.9 M-3 39.4 v2.9 M1 39.4 v2.9 M5 39.4 v2.9" stroke="var(--scarf-stripe)" stroke-width="1.1"/>
+          </g>
+          <!-- tiny tilted witch hat (the rest of the year) -->
+          <g class="not-winter" transform="rotate(-10 0 32)">
             <path d="M-6 31.5 L 1 18 C 2.5 16, 5 16.5, 7 18.5 C 4.5 19, 3.5 21, 3.8 24 L 6 31.5 Z" fill="#5b4b91"/>
             <rect x="-5.4" y="28.6" width="11" height="2.4" fill="#f4a259"/>
             <ellipse cx="0" cy="31.8" rx="10" ry="2.2" fill="#4a3d78"/>
+          </g>
+          <!-- December: a red velvet Santa beanie, its floppy tip and pom-pom hanging off the back -->
+          <g class="winter-only" transform="rotate(-6 0 32)">
+            <!-- the velvet cap, flopping over to the right -->
+            <path d="M-8.6 29.6 C -8.6 22.4, -3.4 17.6, 2.6 17.6 C 8.6 17.6, 13 21.4, 14.2 27.6 C 14.6 29.8, 13.2 31.2, 12 30.4 C 11.6 27.4, 10.2 25, 8 24.2 C 8.9 26, 9.3 27.8, 9 29.6 Z" fill="var(--hat)"/>
+            <!-- soft shading in the folds, and a sheen on the velvet -->
+            <path d="M3.4 18.2 C 8.4 19.4, 11.6 23, 12.6 28.4 C 11.8 25.4, 9.6 23.2, 7.6 22.8 C 6.4 21, 5 19.6, 3.4 18.2 Z" fill="var(--hat-shade)"/>
+            <path d="M8 24.2 C 8.9 26, 9.3 27.8, 9 29.6 L 7.4 29.6 C 7.6 27.6, 7.2 25.6, 6.6 24 Z" fill="var(--hat-shade)" opacity=".7"/>
+            <path d="M-6.4 27.6 C -6 23, -3 19.8, 1 19" fill="none" stroke="var(--hat-sheen)" stroke-width=".9" stroke-linecap="round" opacity=".75"/>
+            <!-- the fluffy fur cuff: a band with tufted edges -->
+            <rect x="-10.6" y="28.4" width="21.2" height="4.6" rx="2.3" fill="var(--fur)"/>
+            <g fill="var(--fur)">
+              <circle cx="-9.2" cy="28.9" r="1.2"/> <circle cx="-6.8" cy="28.5" r="1.25"/> <circle cx="-4.3" cy="28.4" r="1.2"/>
+              <circle cx="-1.8" cy="28.3" r="1.3"/> <circle cx=".8" cy="28.4" r="1.2"/> <circle cx="3.3" cy="28.4" r="1.25"/>
+              <circle cx="5.8" cy="28.5" r="1.2"/> <circle cx="8.3" cy="28.8" r="1.2"/>
+              <circle cx="-8.6" cy="32.7" r="1.05"/> <circle cx="-5.8" cy="33" r="1.1"/> <circle cx="-2.9" cy="33.1" r="1.05"/>
+              <circle cx="0" cy="33.1" r="1.1"/> <circle cx="2.9" cy="33.1" r="1.05"/> <circle cx="5.8" cy="33" r="1.1"/> <circle cx="8.6" cy="32.7" r="1.05"/>
+            </g>
+            <g fill="none" stroke="var(--fur-shade)" stroke-width=".35" stroke-linecap="round">
+              <path d="M-8 31.6 l .5 -1.2 M-5.4 32 l .4 -1.4 M-2.6 31.9 l .5 -1.3 M.4 32 l .3 -1.4 M3.2 31.9 l .5 -1.3 M6 31.8 l .4 -1.3 M8.6 31.4 l .3 -1.1"/>
+            </g>
+            <!-- the pom-pom, bobbing gently -->
+            <g class="pom-bob" style="--o:0s">
+              <circle cx="13.4" cy="31.6" r="2.5" fill="var(--fur)"/>
+              <g fill="var(--fur)">
+                <circle cx="11.3" cy="30.8" r=".8"/> <circle cx="12.6" cy="29.3" r=".8"/> <circle cx="14.6" cy="29.5" r=".8"/>
+                <circle cx="15.7" cy="31.3" r=".8"/> <circle cx="15" cy="33.3" r=".8"/> <circle cx="12.9" cy="34" r=".8"/> <circle cx="11.3" cy="32.8" r=".8"/>
+              </g>
+              <path d="M12.2 32.6 l .9 -.9 M13.6 33.2 l .5 -1.2 M14.6 32.1 l -.2 -1.1" stroke="var(--fur-shade)" stroke-width=".3" stroke-linecap="round"/>
+              <circle cx="12.6" cy="30.6" r=".7" fill="#ffffff" opacity=".7"/>
+            </g>
           </g>
         </g>
       </g>
@@ -609,6 +800,51 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
     <path d="M35 48 A38.5 9.2 0 0 1 85 48" fill="none" stroke="#7a7984" stroke-width=".5" opacity=".6"/>
     <path d="M30 59.67 A36.5 8.2 0 0 0 75 62.47" fill="none" stroke="#9a99a3" stroke-width=".6" opacity=".55"/>
     <ellipse cx="60" cy="55" rx="34.5" ry="7.2" fill="#0f0e11"/>
+    <!-- 4b. winter: a dusting of snow on the rim and the handles (only in December) -->
+    <g class="snow">
+      <!-- soft blue shadow under the snow, then the snow itself, in patches around the rim -->
+      <ellipse cx="60" cy="55.5" rx="36.6" ry="8.3" pathLength="100" fill="none" stroke="var(--snow-shade)"
+               stroke-width="3.1" stroke-linecap="round" stroke-dasharray="13 6 9 8 16 5 7 9 12 4 6 5"/>
+      <ellipse cx="60" cy="55" rx="36.6" ry="8.2" pathLength="100" fill="none" stroke="var(--snow)"
+               stroke-width="2.7" stroke-linecap="round" stroke-dasharray="13 6 9 8 16 5 7 9 12 4 6 5"/>
+      <!-- heaps of snow piled up in each patch: a blue shadow, the snow, a bright top -->
+      <g fill="var(--snow-shade)">
+        <ellipse cx="94.2" cy="57.9" rx="3.46" ry="2.10"/> <ellipse cx="96.3" cy="56.0" rx="2.06" ry="1.25"/> <ellipse cx="89.1" cy="60.0" rx="2.39" ry="1.45"/> <ellipse cx="64.5" cy="63.1" rx="2.80" ry="1.70"/>
+        <ellipse cx="56.8" cy="63.2" rx="1.65" ry="1.00"/> <ellipse cx="26.7" cy="58.4" rx="3.46" ry="2.10"/> <ellipse cx="32.7" cy="60.5" rx="2.06" ry="1.25"/> <ellipse cx="23.5" cy="55.6" rx="2.39" ry="1.45"/>
+        <ellipse cx="30.6" cy="50.1" rx="2.80" ry="1.70"/> <ellipse cx="34.5" cy="49.1" rx="1.65" ry="1.00"/> <ellipse cx="67.8" cy="47.0" rx="3.46" ry="2.10"/> <ellipse cx="59.5" cy="46.8" rx="2.06" ry="1.25"/>
+        <ellipse cx="76.8" cy="47.7" rx="2.39" ry="1.45"/> <ellipse cx="91.7" cy="50.9" rx="2.80" ry="1.70"/> <ellipse cx="94.0" cy="51.9" rx="1.65" ry="1.00"/>
+      </g>
+      <g fill="var(--snow)">
+        <ellipse cx="94.2" cy="57.0" rx="3.26" ry="1.93"/> <ellipse cx="96.3" cy="55.4" rx="1.94" ry="1.15"/> <ellipse cx="89.1" cy="59.3" rx="2.25" ry="1.33"/> <ellipse cx="64.5" cy="62.4" rx="2.63" ry="1.56"/>
+        <ellipse cx="56.8" cy="62.7" rx="1.55" ry="0.92"/> <ellipse cx="26.7" cy="57.5" rx="3.26" ry="1.93"/> <ellipse cx="32.7" cy="59.9" rx="1.94" ry="1.15"/> <ellipse cx="23.5" cy="55.0" rx="2.25" ry="1.33"/>
+        <ellipse cx="30.6" cy="49.4" rx="2.63" ry="1.56"/> <ellipse cx="34.5" cy="48.7" rx="1.55" ry="0.92"/> <ellipse cx="67.8" cy="46.0" rx="3.26" ry="1.93"/> <ellipse cx="59.5" cy="46.2" rx="1.94" ry="1.15"/>
+        <ellipse cx="76.8" cy="47.1" rx="2.25" ry="1.33"/> <ellipse cx="91.7" cy="50.1" rx="2.63" ry="1.56"/> <ellipse cx="94.0" cy="51.5" rx="1.55" ry="0.92"/>
+      </g>
+      <g fill="#ffffff" opacity=".85">
+        <ellipse cx="93.1" cy="56.0" rx="1.47" ry="0.63"/> <ellipse cx="63.6" cy="61.5" rx="1.19" ry="0.51"/> <ellipse cx="25.6" cy="56.4" rx="1.47" ry="0.63"/> <ellipse cx="29.7" cy="48.5" rx="1.19" ry="0.51"/>
+        <ellipse cx="66.7" cy="45.0" rx="1.47" ry="0.63"/> <ellipse cx="90.9" cy="49.3" rx="1.19" ry="0.51"/>
+      </g>
+      <!-- snow caps on the ring handles -->
+      <path d="M15.3 62.5 A3.6 3.6 0 0 1 21.9 62.5" fill="none" stroke="var(--snow)" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M98.1 62.5 A3.6 3.6 0 0 1 104.7 62.5" fill="none" stroke="var(--snow)" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- long icicles hanging from the ring handles, glinting in the firelight -->
+      <g fill="url(#iceGrad)" stroke="var(--snow-shade)" stroke-width=".22" stroke-linejoin="round">
+        <path d="M15.5 67.0 L 17.2 67.0 C 17.1 70.3, 16.6 73.7, 16.3 76.5 C 16.0 73.7, 15.6 70.3, 15.5 67.0 Z"/>
+        <path d="M17.2 67.6 L 19.5 67.6 C 19.4 73.5, 18.8 79.5, 18.4 84.6 C 18.0 79.5, 17.4 73.5, 17.2 67.6 Z"/>
+        <path d="M19.6 67.2 L 21.2 67.2 C 21.1 69.7, 20.7 72.1, 20.4 74.2 C 20.1 72.1, 19.7 69.7, 19.6 67.2 Z"/>
+        <path d="M98.8 67.2 L 100.4 67.2 C 100.3 70.0, 99.9 72.8, 99.6 75.2 C 99.3 72.8, 98.9 70.0, 98.8 67.2 Z"/>
+        <path d="M100.4 67.6 L 102.8 67.6 C 102.7 73.9, 102.0 80.2, 101.6 85.6 C 101.2 80.2, 100.5 73.9, 100.4 67.6 Z"/>
+        <path d="M102.7 67.0 L 104.3 67.0 C 104.2 70.7, 103.8 74.3, 103.5 77.5 C 103.2 74.3, 102.8 70.7, 102.7 67.0 Z"/>
+      </g>
+      <g stroke="#ffffff" stroke-width=".35" stroke-linecap="round" opacity=".9">
+        <path d="M15.9 67.6 L 16.2 73.8"/> <path d="M17.9 68.2 L 18.2 79.8"/> <path d="M20.0 67.8 L 20.3 72.2"/> <path d="M100.0 67.8 L 99.7 73.0"/> <path d="M102.1 68.2 L 101.8 80.6"/> <path d="M103.9 67.6 L 103.6 74.6"/>
+      </g>
+      <g class="firelight" stroke="#ffb066" stroke-width=".45" stroke-linecap="round">
+        <path d="M16.7 69.4 L 16.4 75.1"/> <path d="M19.0 71.8 L 18.6 82.0"/> <path d="M20.8 69.0 L 20.5 73.2"/> <path d="M99.2 69.2 L 99.5 74.0"/> <path d="M101.0 72.1 L 101.4 82.9"/> <path d="M103.1 69.6 L 103.4 75.9"/>
+      </g>
+      <g transform="translate(18.4 84.0) scale(.45)"><use href="#spark" class="glint" style="--o:0s" fill="#ffd9a0"/></g>
+      <g transform="translate(101.6 85.0) scale(.45)"><use href="#spark" class="glint" style="--o:2.5s" fill="#ffd9a0"/></g>
+    </g>
     <!-- inner lip catching the brew's glow -->
     <ellipse cx="60" cy="55.3" rx="34" ry="6.9" fill="none" stroke="var(--b-glow)" stroke-width=".5" opacity=".35"/>
 
@@ -652,6 +888,23 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
     <ellipse class="orbit" cx="60" cy="56" rx="45" ry="12" fill="none" stroke="var(--magic)"
              stroke-width=".9" stroke-dasharray="0.1 4.9" stroke-linecap="round" opacity=".7"/>
 
+    <!-- 6b. soft curls of steam rising off the brew: one or two at a time, each popping up
+         somewhere new (a 40-second schedule that feels random) -->
+    <g fill="none" stroke="var(--steam)" stroke-width="1.5" stroke-linecap="round">
+      <path class="wisp" style="--o:40.0s" d="M47 50.5 c -2.00 -3.50, 2.00 -6.00, 0 -9.50 c -2.00 -3.50, 2.00 -6.00, 0 -9.50"/>
+      <path class="wisp" style="--o:36.9s" d="M76 50.9 c 1.70 -2.98, -1.70 -5.10, 0 -8.07 c 1.70 -2.98, -1.70 -5.10, 0 -8.07"/>
+      <path class="wisp" style="--o:32.7s" d="M36 51.3 c -1.90 -3.32, 1.90 -5.70, 0 -9.03 c -1.90 -3.32, 1.90 -5.70, 0 -9.03"/>
+      <path class="wisp" style="--o:30.0s" d="M64 50.5 c 2.20 -3.85, -2.20 -6.60, 0 -10.45 c 2.20 -3.85, -2.20 -6.60, 0 -10.45"/>
+      <path class="wisp" style="--o:26.4s" d="M84 50.9 c -1.60 -2.80, 1.60 -4.80, 0 -7.60 c -1.60 -2.80, 1.60 -4.80, 0 -7.60"/>
+      <path class="wisp" style="--o:22.0s" d="M53 51.3 c 2.00 -3.50, -2.00 -6.00, 0 -9.50 c 2.00 -3.50, -2.00 -6.00, 0 -9.50"/>
+      <path class="wisp" style="--o:19.1s" d="M41 50.5 c -1.80 -3.15, 1.80 -5.40, 0 -8.55 c -1.80 -3.15, 1.80 -5.40, 0 -8.55"/>
+      <path class="wisp" style="--o:15.8s" d="M71 50.9 c 2.10 -3.68, -2.10 -6.30, 0 -9.97 c 2.10 -3.68, -2.10 -6.30, 0 -9.97"/>
+      <path class="wisp" style="--o:11.8s" d="M58 51.3 c -1.70 -2.98, 1.70 -5.10, 0 -8.07 c -1.70 -2.98, 1.70 -5.10, 0 -8.07"/>
+      <path class="wisp" style="--o:9.0s" d="M80 50.5 c 1.90 -3.32, -1.90 -5.70, 0 -9.03 c 1.90 -3.32, -1.90 -5.70, 0 -9.03"/>
+      <path class="wisp" style="--o:5.2s" d="M44 50.9 c -2.20 -3.85, 2.20 -6.60, 0 -10.45 c -2.20 -3.85, 2.20 -6.60, 0 -10.45"/>
+      <path class="wisp" style="--o:2.6s" d="M68 51.3 c 1.80 -3.15, -1.80 -5.40, 0 -8.55 c 1.80 -3.15, -1.80 -5.40, 0 -8.55"/>
+    </g>
+
     <!-- 7. the stirring ladle (moves in a circle) -->
     <g class="ladle-x">
       <g class="ladle-y">
@@ -661,13 +914,14 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
         <circle cx="48" cy="22" r="2.8" fill="#8f5a38"/>
         <!-- ripple ring where the ladle dips into the liquid -->
         <ellipse cx="60" cy="55.6" rx="5.5" ry="1.8" fill="var(--b-bubble)" stroke="var(--b-foam)" stroke-width=".8"/>
-        <!-- magic sparkles around the handle -->
-        <use href="#spark" class="tw"    x="42" y="17" fill="var(--magic)"/>
-        <use href="#spark" class="tw d1" x="54" y="15" fill="var(--magic)"/>
-        <use href="#spark" class="tw d2" x="43" y="29" fill="#ffd98a"/>
-        <use href="#spark" class="tw d3" x="56" y="34" fill="var(--magic)"/>
       </g>
     </g>
+    <!-- magic sparkles twinkling around the top of the ladle (they stay put while it stirs).
+         Each is placed by its own <g>, so the twinkle grows it in place instead of flinging it -->
+    <g transform="translate(35 17)"><use href="#spark" class="tw" fill="var(--magic)"/></g>
+    <g transform="translate(57 12)"><use href="#spark" class="tw d1" fill="var(--magic)"/></g>
+    <g transform="translate(39 30)"><use href="#spark" class="tw d2" fill="#ffd98a"/></g>
+    <g transform="translate(63 24)"><use href="#spark" class="tw d3" fill="var(--magic)"/></g>
 
     <!-- 8. bubbles + little code symbols drifting up -->
     <circle class="rise"    cx="47" cy="50" r="1.8" fill="var(--b-light)"/>
@@ -679,31 +933,66 @@ const BASE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="42
 
     <!-- 8b. act 2: the tossed mushroom flies into the pot and splashes -->
     <g class="toss">
-      <rect x="72.8" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
-      <path d="M70 34.4 C 70 30.6, 78 30.6, 78 34.4 Z" fill="#e0483c"/>
-      <circle cx="72.2" cy="32.6" r=".55" fill="#fff"/><circle cx="75.4" cy="33.1" r=".45" fill="#fff"/>
+      <g class="not-winter">
+        <rect x="72.8" y="34" width="2.4" height="3.4" rx=".8" fill="#f3e6c9"/>
+        <path d="M70 34.4 C 70 30.6, 78 30.6, 78 34.4 Z" fill="#e0483c"/>
+        <circle cx="72.2" cy="32.6" r=".55" fill="#fff"/><circle cx="75.4" cy="33.1" r=".45" fill="#fff"/>
+      </g>
+      <g class="winter-only">
+        <circle cx="74" cy="33.6" r="2.6" fill="var(--snow)" stroke="var(--snow-shade)" stroke-width=".4"/>
+        <path d="M72.2 34.6 A2.1 2.1 0 0 0 76 35.3" fill="none" stroke="var(--snow-shade)" stroke-width=".5" stroke-linecap="round"/>
+      </g>
     </g>
     <ellipse class="splash" cx="63" cy="55.5" rx="3" ry="1" fill="none" stroke="var(--b-foam)" stroke-width=".8"/>
     <circle class="drop"    cx="62" cy="54.5" r=".8" fill="var(--b-light)"/>
     <circle class="drop d2" cx="64" cy="54.5" r=".7" fill="var(--b-light)"/>
+    <g class="winter-only" fill="var(--steam)">
+      <circle class="hiss"    cx="63" cy="52" r="2.4"/>
+      <circle class="hiss h2" cx="60.6" cy="51" r="1.8"/>
+      <circle class="hiss h3" cx="65.4" cy="50.6" r="1.6"/>
+    </g>
   </svg>`
 
-// Picks the right look: "resting" when Claude is done, plus the brew color.
+// Picks the right look: "resting" when Claude is done, the brew color, and (in December)
+// the winter look: snow on the rim and a few flakes drifting down.
 //
 // Every change hands the panel a fresh copy of the drawing, which would restart every
 // animation. So each copy is told what time it is, and the critter's 30-second routine
 // and the 2-second stir carry on exactly where they were.
-function drawing(isWorking: boolean, brew: Brew): string {
-  const classes = [isWorking ? '' : 'resting', brew === 'orange' ? '' : 'brew-' + brew].join(' ').trim()
+function drawing(isWorking: boolean, brew: Brew, width: number): string {
+  const isDecember = new Date().getMonth() === 11 // months count from 0, so 11 = December
+  const classes = [isWorking ? '' : 'resting', brew === 'orange' ? '' : 'brew-' + brew, isDecember ? 'winter' : '']
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   const now = Date.now()
   const critter = now % 30000 // where we are in the critter's routine
   const stir = now % 2000 // where we are in one stir around the pot
+  const snow = now % 40000 // the 40s clock: steam (all year) + winter snowflakes, scarf, pom-pom, icicle glints
   const sync =
-    '.claude,.eyes,.zap,.wand,.ingr,.toss,.splash,.drop{animation-delay:-' + critter + 'ms}' +
+    '.claude,.eyes,.zap,.wand,.ingr,.toss,.splash,.drop,.hiss{animation-delay:-' + critter + 'ms}' +
     '.swirl,.ladle-x{animation-delay:-' + stir + 'ms}' +
-    '.ladle-y{animation-delay:-' + (stir + 500) + 'ms}'
-  const svg = BASE_SVG.replace('</svg>', '<style>' + sync + '</style></svg>')
+    '.ladle-y{animation-delay:-' + (stir + 500) + 'ms}' +
+    'svg{--sync:-' + snow + 'ms}'
+  const svg = BASE_SVG.replace('</svg>', '<style>' + sync + '</style></svg>').replace(
+    'width="360" height="425"',
+    'width="' + width + '" height="' + Math.round(width * ASPECT) + '"',
+  )
   return classes ? svg.replace('<svg ', '<svg class="' + classes + '" ') : svg
+}
+
+// The drawing's shape (425 tall for every 360 wide) and its largest size.
+const ASPECT = 425 / 360
+const MAX_WIDTH = 360
+// The panel reports its height in rows of text, not pixels. This is about one row's height
+// in the desktop app (a slight underestimate, so the cauldron always fits).
+const ROW_PX = 18
+// How wide the cauldron can be so its whole height fits in a panel `rows` tall.
+// The panel already shrinks it to fit the width, so only the height needs working out.
+function fitWidth(rows: number): number {
+  if (!(rows >= 4)) return MAX_WIDTH // not measured yet: draw full size
+  const fits = Math.floor(((rows - 1) * ROW_PX) / ASPECT) // one row spare for breathing room
+  return Math.max(80, Math.min(MAX_WIDTH, fits))
 }
 
 const PANE = 'claudron'
@@ -816,10 +1105,15 @@ export const register: Register = on => {
     // Drawn as a picture (not an interactive frame): the panel sizes a picture to fill its
     // width (up to the drawing's own 360px), and the animations still play. The interactive
     // frame stayed at a small default size, and nothing in the Claudron needs clicks or hover.
+    // The panel only fits pictures to its width, so the drawing is also made small enough
+    // to fit the panel's height (it's asked again whenever the panel is resized).
     const { Box, Svg } = $.ui.resolve(e)
     return (
       <Box flexDirection="column" alignItems="center">
-        <Svg source={drawing(isWorking, color)} alt={'A bubbling cauldron: Claude is ' + status} />
+        <Svg
+          source={drawing(isWorking, color, fitWidth(e.props.scroll.bodyRows))}
+          alt={'A bubbling cauldron: Claude is ' + status}
+        />
       </Box>
     )
   })

@@ -13,6 +13,9 @@ show how things are going.
 
 It's purely visual: nothing to click, nothing to manage. It just brews.
 
+> ❄️ **New in 1.1: the Cozy Winter Update!** All through December the cauldron gets snowed in.
+> See *The Cozy Winter Update* below for what's new.
+
 <p align="center"><img src="assets/panel.png" alt="Illustration of the Claudron panel beside a chat in the Claude desktop app" width="700"></p>
 
 ## 🎨 What the brew colors mean
@@ -38,6 +41,30 @@ The little Claude critter has a 30-second routine while Claude works:
 3. **Rim stroll:** hops along the back of the rim, peers into the brew, and hops back.
 
 When Claude is done, the critter sits on the rim and **dozes**, with little *z*'s floating up. 💤
+
+Wisps of steam rise off the warm brew now and then, popping up in different spots around the pot.
+
+## ❄️ The Cozy Winter Update (December)
+
+<p align="center"><img src="assets/claudron-winter.gif" alt="The snowy Claudron in light and dark mode: snow on the rim, icicles on the handles, snow drifts by the fire, and the critter in a Santa beanie tossing a snowball" width="600"></p>
+
+Every December, the Claudron dresses up for winter, all by itself (and goes back to normal in
+January):
+
+- **Snow** heaped on the rim and the handles, with flakes drifting down
+- **Long icicles** on the ring handles that glint in the firelight
+- **Snow drifts** by the fire, glowing orange on the side facing the flames
+- The critter swaps its witch hat for a **red Santa beanie** with a pom-pom, and wears a
+  **knitted scarf**
+- Instead of a mushroom, it tosses a **snowball** into the brew, which hisses up a puff of steam
+
+### Also new in 1.1
+
+- **Steam** curls now rise off the brew all year round
+- The cauldron now **fits short panels** too: it shrinks to fit the panel's height, not just its width
+- Tossed ingredients fly on a quicker, more natural arc
+- The floating `{ }` `01` `</>` symbols are **easier to see** in light mode
+- Smoother magic sparkles around the ladle (they used to streak in from the corner)
 
 ## 📦 Install
 
@@ -77,7 +104,8 @@ Every new session starts with the cauldron on.
 ## 👀 Try it in your browser
 
 Want to see it before installing? Download this repository and open **`preview/index.html`** in any
-browser. Buttons let you switch light/dark mode and the brew colors.
+browser. Buttons let you switch light/dark mode and the brew colors, and **Winter** shows the
+December look any time of year.
 
 ## 🔒 Privacy
 
