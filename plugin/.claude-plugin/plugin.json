@@ -1,10 +1,10 @@
 {
   "name": "claudron",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A cozy bubbling cauldron in a side panel that stirs while Claude works and changes color as it goes",
   "author": { "name": "Komobi-Wave" },
   "homepage": "https://github.com/Komobi-Wave/claudron",
   "license": "MIT",
-  "keywords": ["fun", "animation", "panel", "loading", "cauldron", "winter"],
+  "keywords": ["fun", "animation", "panel", "loading", "cauldron", "winter", "critter"],
   "types": "./types/index.d.ts"
 }
